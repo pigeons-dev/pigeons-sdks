@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.2 (2026-12-16)
+
+### Fixes
+
+- send the thread and label filters with the query parameter names the API reads
+
+### Documentation
+
+- verify webhooks with Standard Webhooks and add sender authentication to message types
+- note that templates run in a sandbox
+
 ## 0.1.1 (2026-12-16)
 
 ### Documentation
