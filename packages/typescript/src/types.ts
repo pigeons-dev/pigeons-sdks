@@ -223,6 +223,15 @@ export interface InboxMessage {
   labels?: string[]
   attachments?: InboxMessageAttachment[]
   sesMessageId?: string
+  /** What SES found when it checked the sender of an inbound message. Values are SES verdicts such as PASS and FAIL */
+  authentication?: {
+    spf?: string
+    dkim?: string
+    dmarc?: string
+    dmarcPolicy?: string
+    spam?: string
+    virus?: string
+  }
   createdAt: string
 }
 

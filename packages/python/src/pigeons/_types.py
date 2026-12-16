@@ -252,6 +252,17 @@ class InboxMessageAttachment(TypedDict):
     url: str
 
 
+class MessageAuthentication(TypedDict):
+    """What SES found when it checked the sender of an inbound message. Values are SES verdicts such as PASS and FAIL."""
+
+    spf: NotRequired[str]
+    dkim: NotRequired[str]
+    dmarc: NotRequired[str]
+    dmarcPolicy: NotRequired[str]
+    spam: NotRequired[str]
+    virus: NotRequired[str]
+
+
 class InboxMessage(TypedDict):
     id: str
     inboxId: str
@@ -268,6 +279,7 @@ class InboxMessage(TypedDict):
     labels: NotRequired[list[str]]
     attachments: NotRequired[list[InboxMessageAttachment]]
     sesMessageId: NotRequired[str]
+    authentication: NotRequired[MessageAuthentication]
     createdAt: str
 
 

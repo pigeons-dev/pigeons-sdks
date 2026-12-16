@@ -80,7 +80,7 @@ Template code runs in a sandbox on the server. It can use plain JavaScript, your
 
 ## Agent inboxes
 
-An inbox is a real address that receives mail. Incoming messages are threaded, and `extractedText` holds only the new reply, without the quoted history.
+An inbox is a real address that receives mail. Incoming messages are threaded, and `extractedText` holds only the new reply, without the quoted history. `authentication` holds what SES found when it checked the sender (`spf`, `dkim`, `dmarc`): treat a message whose `dmarc` is not `PASS` as possibly forged.
 
 ```typescript
 const inbox = await pigeons.inboxes.create({ name: 'Support agent', emailAddress: 'support@example.com' })
@@ -107,16 +107,18 @@ await pigeons.inboxes.threads.update(inbox.id, thread.id, { status: 'closed' })
 
 ## Webhooks
 
-Every delivery is a `POST` with the body `{ event, data }`, signed with the webhook's secret: the `X-Pigeons-Signature` header is the hex HMAC-SHA256 of the raw body.
+Every delivery is a `POST` with the body `{ event, data }`, signed the [Standard Webhooks](https://www.standardwebhooks.com) way. The `webhook-id`, `webhook-timestamp` and `webhook-signature` headers cover the delivery id, the time and the body, so a receiver can reject forged, old and repeated deliveries. Verify them with the `standardwebhooks` package:
 
 ```typescript
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { Webhook } from 'standardwebhooks'
 
-function isFromPigeons(rawBody: string, signature: string, secret: string) {
-  const expected = createHmac('sha256', secret).update(rawBody).digest('hex')
-  return signature.length === expected.length && timingSafeEqual(Buffer.from(signature), Buffer.from(expected))
-}
+const webhook = new Webhook(secret) // the whsec_... secret from webhooks.create
+
+// Throws if the signature is wrong or the delivery is more than five minutes old
+const event = webhook.verify(rawBody, request.headers)
 ```
+
+Pass the raw request body, not parsed JSON. Servers before 0.1.4 only send the older `X-Pigeons-Signature` header, the hex HMAC-SHA256 of the body, which has no timestamp. Webhook URLs must use https.
 
 `webhooks.create` returns the secret (`whsec_...`) once, or uses the one you pass. Events: `email.sent`, `email.delivered`, `email.bounced`, `email.complained`, `email.opened`, `email.failed`, `inbox.message.received`, `inbox.message.sent`, `contact.created`, `contact.updated`, `contact.unsubscribed`, `campaign.sent`, `campaign.completed` and `sequence.step.sent`.
 

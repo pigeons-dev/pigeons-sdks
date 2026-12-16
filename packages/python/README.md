@@ -51,7 +51,7 @@ pigeons.emails.send({"to": "user@example.com", "templateId": "welcome", "data": 
 
 ## Agent inboxes
 
-An inbox is a real address that receives mail. Incoming messages are threaded, and `extractedText` holds only the new reply, without the quoted history.
+An inbox is a real address that receives mail. Incoming messages are threaded, and `extractedText` holds only the new reply, without the quoted history. `authentication` holds what SES found when it checked the sender (`spf`, `dkim`, `dmarc`): treat a message whose `dmarc` is not `PASS` as possibly forged.
 
 ```python
 inbox = pigeons.inboxes.create({"name": "Support agent", "emailAddress": "support@example.com"})
@@ -75,16 +75,18 @@ pigeons.inboxes.messages.create(data["inbox_id"], {
 
 ## Webhooks
 
-Every delivery is signed with the webhook's secret: the `X-Pigeons-Signature` header is the hex HMAC-SHA256 of the raw body.
+Every delivery is signed the [Standard Webhooks](https://www.standardwebhooks.com) way. The `webhook-id`, `webhook-timestamp` and `webhook-signature` headers cover the delivery id, the time and the body, so a receiver can reject forged, old and repeated deliveries. Verify them with the `standardwebhooks` package:
 
 ```python
-import hashlib
-import hmac
+from standardwebhooks import Webhook
 
-def is_from_pigeons(raw_body: bytes, signature: str, secret: str) -> bool:
-    expected = hmac.new(secret.encode(), raw_body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, signature)
+webhook = Webhook(secret)  # the whsec_... secret from webhooks.create
+
+# Raises if the signature is wrong or the delivery is more than five minutes old
+event = webhook.verify(raw_body, request.headers)
 ```
+
+Pass the raw request body, not parsed JSON. Servers before 0.1.4 only send the older `X-Pigeons-Signature` header, the hex HMAC-SHA256 of the body, which has no timestamp. Webhook URLs must use https.
 
 `webhooks.create` returns the secret (`whsec_...`) once, or uses the one you pass.
 
