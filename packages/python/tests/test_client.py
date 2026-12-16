@@ -371,3 +371,32 @@ class TestAuthHeader:
             p.emails.list()
             request = httpx_mock.get_request()
             assert request.headers["x-api-key"] == "pgn_secret"
+
+
+class TestInboxFilters:
+    PAGE = {"data": [], "has_more": False, "next_cursor": None}
+
+    def test_thread_filter_is_sent_as_thread_id(self, httpx_mock: HTTPXMock):
+        httpx_mock.add_response(json=self.PAGE)
+        with Pigeons(base_url="http://localhost:3891", api_key="pgn_test") as p:
+            p.inboxes.messages.list("inb_1", {"threadId": "thr_1", "direction": "inbound"})
+        query = httpx_mock.get_requests()[0].url.params
+        assert query["thread_id"] == "thr_1"
+        assert "threadId" not in query
+        assert query["direction"] == "inbound"
+
+    def test_one_label_is_sent_as_label(self, httpx_mock: HTTPXMock):
+        httpx_mock.add_response(json=self.PAGE)
+        with Pigeons(base_url="http://localhost:3891", api_key="pgn_test") as p:
+            p.inboxes.messages.list("inb_1", {"labels": ["billing"]})
+        query = httpx_mock.get_requests()[0].url.params
+        assert query["label"] == "billing"
+        assert "labels" not in query
+
+    def test_several_labels_are_sent_as_labels(self, httpx_mock: HTTPXMock):
+        httpx_mock.add_response(json=self.PAGE)
+        with Pigeons(base_url="http://localhost:3891", api_key="pgn_test") as p:
+            p.inboxes.list({"labels": ["team-a", "priority"]})
+        query = httpx_mock.get_requests()[0].url.params
+        assert query["labels"] == "team-a,priority"
+        assert query["label"] == "team-a"

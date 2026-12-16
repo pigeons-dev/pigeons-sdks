@@ -13,6 +13,14 @@ import type {
   PaginatedResponse,
 } from '../types.js'
 
+// The API reads `label` for one label and `labels` for several that must all match. Servers before 0.1.5 only
+// read `label`, so the first label is always sent that way too.
+function setLabels(searchParams: URLSearchParams, labels?: string[]) {
+  if (!labels?.length) return
+  searchParams.set('label', labels[0])
+  if (labels.length > 1) searchParams.set('labels', labels.join(','))
+}
+
 export class InboxMessagesResource {
   constructor(private readonly http: HttpClient) {}
 
@@ -21,8 +29,8 @@ export class InboxMessagesResource {
     if (params?.cursor) searchParams.set('cursor', params.cursor)
     if (params?.limit) searchParams.set('limit', String(params.limit))
     if (params?.direction) searchParams.set('direction', params.direction)
-    if (params?.threadId) searchParams.set('threadId', params.threadId)
-    if (params?.labels) searchParams.set('labels', params.labels.join(','))
+    if (params?.threadId) searchParams.set('thread_id', params.threadId)
+    setLabels(searchParams, params?.labels)
 
     const query = searchParams.toString()
     const path = query
@@ -83,7 +91,7 @@ export class InboxesResource {
     if (params?.cursor) searchParams.set('cursor', params.cursor)
     if (params?.limit) searchParams.set('limit', String(params.limit))
     if (params?.status) searchParams.set('status', params.status)
-    if (params?.labels) searchParams.set('labels', params.labels.join(','))
+    setLabels(searchParams, params?.labels)
 
     const query = searchParams.toString()
     const path = query ? `/v1/inboxes?${query}` : '/v1/inboxes'

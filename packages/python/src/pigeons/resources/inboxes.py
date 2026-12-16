@@ -18,6 +18,16 @@ from .._types import (
 )
 
 
+def _set_labels(qs: dict[str, str], labels: list[str] | None) -> None:
+    # The API reads `label` for one label and `labels` for several that must all match. Servers before 0.1.5
+    # only read `label`, so the first label is always sent that way too.
+    if not labels:
+        return
+    qs["label"] = labels[0]
+    if len(labels) > 1:
+        qs["labels"] = ",".join(labels)
+
+
 class InboxMessages:
     def __init__(self, http: HttpClient) -> None:
         self._http = http
@@ -32,9 +42,8 @@ class InboxMessages:
             if "direction" in params:
                 qs["direction"] = params["direction"]
             if "threadId" in params:
-                qs["threadId"] = params["threadId"]
-            if "labels" in params:
-                qs["labels"] = ",".join(params["labels"])
+                qs["thread_id"] = params["threadId"]
+            _set_labels(qs, params.get("labels"))
         path = f"/v1/inboxes/{inbox_id}/messages"
         if qs:
             path += f"?{urlencode(qs)}"
@@ -90,8 +99,7 @@ class Inboxes:
                 qs["limit"] = str(params["limit"])
             if "status" in params:
                 qs["status"] = params["status"]
-            if "labels" in params:
-                qs["labels"] = ",".join(params["labels"])
+            _set_labels(qs, params.get("labels"))
         path = f"/v1/inboxes?{urlencode(qs)}" if qs else "/v1/inboxes"
         return self._http.get(path)
 
