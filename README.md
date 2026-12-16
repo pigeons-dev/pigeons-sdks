@@ -1,4 +1,8 @@
-<h1 align="center">🐦 Pigeons SDKs</h1>
+<p align="center">
+  <img src=".github/assets/logo.png" alt="Pigeons" width="120">
+</p>
+
+<h1 align="center">Pigeons SDKs</h1>
 
 <p align="center">
   The TypeScript and Python SDKs for <a href="https://github.com/pigeons-dev/pigeons">Pigeons</a>, open source, self-hosted email for developers and AI agents.

@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/pigeons-dev/pigeons/main/.github/assets/logo.png" alt="Pigeons" width="64">
+
 # @pigeons/pigeons-ts
 
 The TypeScript SDK for [Pigeons](https://github.com/pigeons-dev/pigeons): open source, self-hosted email for developers and AI agents. Send transactional email, give agents inboxes and reply in threads, and run contacts, campaigns and sequences on your own Pigeons server.
