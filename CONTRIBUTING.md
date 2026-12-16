@@ -85,7 +85,7 @@ pnpm release minor --dry-run  # preview the version and changelog without changi
 
 - `pnpm release:status` shows each SDK's version locally, on GitHub, on npm and on PyPI, and flags anything out of sync.
 - `pnpm release:retry` re-runs a release that failed. Never bump the version to retry: anything already published is skipped.
-- Packages are only ever published by CI. Don't run `npm publish` or `twine upload` locally.
+- Packages are published by CI. The one exception was the first release, `pnpm release:first`, which published to npm from a maintainer's machine once, because npm can only link a package to GitHub after it exists.
 
 ## License
 
