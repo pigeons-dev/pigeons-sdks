@@ -76,6 +76,8 @@ await pigeons.emails.send({ to: 'user@example.com', templateId: 'welcome', data:
 
 `templateId` takes the slug or the `tpl_...` id. `templates.preview` renders a template without sending it.
 
+Template code runs in a sandbox on the server. It can use plain JavaScript, your own function components and the React Email components. React hooks, Node APIs and `Intl` are not available.
+
 ## Agent inboxes
 
 An inbox is a real address that receives mail. Incoming messages are threaded, and `extractedText` holds only the new reply, without the quoted history.
