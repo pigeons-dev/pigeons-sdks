@@ -7,18 +7,36 @@
     "test": "turbo run test",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
-    "changeset": "changeset",
-    "version": "changeset version",
-    "release": "turbo run build && changeset publish"
+    "release": "node scripts/release.mjs release",
+    "release:status": "node scripts/release.mjs status",
+    "release:retry": "node scripts/release.mjs retry",
+    "release:bootstrap": "node scripts/release.mjs bootstrap"
   },
   "devDependencies": {
-    "@changesets/cli": "^2.27.0",
     "prettier": "^3.4.0",
     "turbo": "^2.3.0",
     "typescript": "^5.7.0"
   },
   "packageManager": "pnpm@9.15.0",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.0.0"
+  },
+  "releasePackages": {
+    "npm": [
+      "packages/typescript"
+    ],
+    "python": {
+      "dir": "packages/python",
+      "name": "pigeons-py",
+      "versionFiles": [
+        "pyproject.toml",
+        "src/pigeons/__init__.py"
+      ]
+    },
+    "checks": [
+      "pnpm typecheck",
+      "pnpm build",
+      "pnpm test"
+    ]
   }
 }
