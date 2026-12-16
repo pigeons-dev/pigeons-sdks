@@ -1,0 +1,182 @@
+# @pigeons/pigeons-ts
+
+The TypeScript SDK for [Pigeons](https://github.com/pigeons-dev/pigeons): open source, self-hosted email for developers and AI agents. Send transactional email, give agents inboxes and reply in threads, and run contacts, campaigns and sequences on your own Pigeons server.
+
+```bash
+npm install @pigeons/pigeons-ts
+```
+
+It runs on Node.js 20 or later, ships as an ES module and has no dependencies. You need a running Pigeons server and an API key; see [Quick start](https://github.com/pigeons-dev/pigeons#quick-start).
+
+## Connect
+
+```typescript
+import { Pigeons } from '@pigeons/pigeons-ts'
+
+const pigeons = new Pigeons({
+  baseUrl: 'https://pigeons.example.com',
+  apiKey: 'pgn_...',
+})
+```
+
+With no arguments, `new Pigeons()` reads `PIGEONS_URL` and `PIGEONS_API_KEY` from the environment.
+
+## Send email
+
+```typescript
+const email = await pigeons.emails.send({
+  to: 'user@example.com',
+  subject: 'Welcome aboard',
+  html: '<h1>Welcome!</h1>',
+})
+
+const { status } = await pigeons.emails.get(email.id) // queued, sent, delivered, bounced, ...
+```
+
+Pass an idempotency key so a retried request never sends twice:
+
+```typescript
+await pigeons.emails.send(
+  { to: 'user@example.com', subject: 'Your receipt', html: '...' },
+  { idempotencyKey: 'order-4821-receipt' },
+)
+```
+
+`emails.send` also takes `cc`, `bcc`, `from`, `tags`, `headers`, `scheduledAt` and `trackOpens`. `emails.batch` sends a list in one call.
+
+## Templates
+
+A template body is a [React Email](https://react.email) component named `Template` that receives the send's `data` as props. The subject takes `{{variables}}`.
+
+```typescript
+await pigeons.templates.create({
+  slug: 'welcome',
+  name: 'Welcome',
+  subject: 'Welcome, {{name}}!',
+  body: `
+    import { Html, Body, Heading, Text } from '@react-email/components'
+
+    function Template({ name = 'there' }) {
+      return (
+        <Html>
+          <Body>
+            <Heading>Hello {name}</Heading>
+            <Text>Thanks for signing up.</Text>
+          </Body>
+        </Html>
+      )
+    }
+  `,
+})
+
+await pigeons.emails.send({ to: 'user@example.com', templateId: 'welcome', data: { name: 'Alice' } })
+```
+
+`templateId` takes the slug or the `tpl_...` id. `templates.preview` renders a template without sending it.
+
+## Agent inboxes
+
+An inbox is a real address that receives mail. Incoming messages are threaded, and `extractedText` holds only the new reply, without the quoted history.
+
+```typescript
+const inbox = await pigeons.inboxes.create({ name: 'Support agent', emailAddress: 'support@example.com' })
+
+// Hear about new mail
+const webhook = await pigeons.webhooks.create({
+  url: 'https://agent.example.com/hooks/pigeons',
+  events: ['inbox.message.received'],
+})
+
+// In the webhook handler. The body is { event, data: { inbox_id, message_id, thread_id } }
+const message = await pigeons.inboxes.messages.get(data.inbox_id, data.message_id)
+await pigeons.inboxes.messages.create(data.inbox_id, {
+  to: message.from,
+  text: await agent.respond(message.extractedText ?? message.text),
+  inReplyTo: message.id, // keeps the thread and the "Re:" subject
+})
+
+// Whole conversations
+const { data: threads } = await pigeons.inboxes.threads.list(inbox.id, { status: 'open' })
+const thread = await pigeons.inboxes.threads.get(inbox.id, threads[0].id)
+await pigeons.inboxes.threads.update(inbox.id, thread.id, { status: 'closed' })
+```
+
+## Webhooks
+
+Every delivery is a `POST` with the body `{ event, data }`, signed with the webhook's secret: the `X-Pigeons-Signature` header is the hex HMAC-SHA256 of the raw body.
+
+```typescript
+import { createHmac, timingSafeEqual } from 'node:crypto'
+
+function isFromPigeons(rawBody: string, signature: string, secret: string) {
+  const expected = createHmac('sha256', secret).update(rawBody).digest('hex')
+  return signature.length === expected.length && timingSafeEqual(Buffer.from(signature), Buffer.from(expected))
+}
+```
+
+`webhooks.create` returns the secret (`whsec_...`) once, or uses the one you pass. Events: `email.sent`, `email.delivered`, `email.bounced`, `email.complained`, `email.opened`, `email.failed`, `inbox.message.received`, `inbox.message.sent`, `contact.created`, `contact.updated`, `contact.unsubscribed`, `campaign.sent`, `campaign.completed` and `sequence.step.sent`.
+
+## Contacts, campaigns and sequences
+
+```typescript
+await pigeons.contacts.create({ email: 'alice@example.com', firstName: 'Alice', tags: ['beta'] })
+
+const campaign = await pigeons.campaigns.create({
+  name: 'Beta launch',
+  subject: 'You are in',
+  templateId: 'tpl_...',
+  audienceFilter: { tags: { contains: 'beta' } },
+})
+await pigeons.campaigns.send(campaign.id)
+
+const onboarding = await pigeons.sequences.create({
+  name: 'Onboarding',
+  steps: [
+    { type: 'email', templateId: 'tpl_...' },
+    { type: 'delay', delayDuration: '2d' },
+    { type: 'email', templateId: 'tpl_...' },
+  ],
+})
+await pigeons.sequences.activate(onboarding.id)
+await pigeons.sequences.enroll(onboarding.id, 'con_...')
+```
+
+Topics (`pigeons.topics`) let contacts unsubscribe from one kind of email and keep the rest.
+
+## Errors
+
+Failed requests throw a `PigeonsError` with `type`, `code` and `statusCode`, or one of its subclasses:
+
+```typescript
+import { AuthError, NotFoundError, RateLimitError, ValidationError } from '@pigeons/pigeons-ts'
+
+try {
+  await pigeons.emails.send({ to: 'not-an-address', subject: 'Hi', text: 'Hi' })
+} catch (err) {
+  if (err instanceof ValidationError) console.error(err.message)
+}
+```
+
+## Resources
+
+| Resource | Methods |
+|---|---|
+| `emails` | `send`, `batch`, `get`, `list`, `cancel` |
+| `inboxes` | `create`, `get`, `list`, `update`, `delete`, `pause`, `resume`, `setCatchAll` |
+| `inboxes.messages` | `create`, `get`, `list` |
+| `inboxes.threads` | `get`, `list`, `update` |
+| `templates` | `create`, `get`, `list`, `update`, `delete`, `preview` |
+| `contacts` | `create`, `get`, `list`, `update`, `delete`, `batch`, `unsubscribe`, `resubscribe` |
+| `campaigns` | `create`, `get`, `list`, `update`, `send`, `cancel`, `pause`, `resume` |
+| `sequences` | `create`, `get`, `list`, `update`, `activate`, `pause`, `enroll`, `enrollments` |
+| `topics` | `create`, `get`, `list`, `update`, `delete` |
+| `webhooks` | `create`, `get`, `list`, `update`, `delete` |
+| `domains` | `add`, `list`, `verify`, `stats`, `delete` |
+| `apiKeys` | `create`, `list`, `revoke` |
+| `stats` | `get` |
+
+The full API reference is in the [docs](https://pigeons.dev/docs). The [Python SDK](https://pypi.org/project/pigeons-py/) has the same resources.
+
+## License
+
+MIT

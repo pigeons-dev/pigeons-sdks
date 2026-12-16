@@ -1,59 +1,123 @@
-# Pigeons Python SDK
+# pigeons-py
 
-Python SDK for [Pigeons](https://pigeons.dev) - open source, self-hosted email infrastructure for developers and AI agents.
-
-## Install
+The Python SDK for [Pigeons](https://github.com/pigeons-dev/pigeons): open source, self-hosted email for developers and AI agents. Send transactional email, give agents inboxes and reply in threads, and run contacts, campaigns and sequences on your own Pigeons server.
 
 ```bash
 pip install pigeons-py
 ```
 
-## Usage
+It needs Python 3.10 or later and is fully typed. You need a running Pigeons server and an API key; see [Quick start](https://github.com/pigeons-dev/pigeons#quick-start).
+
+## Connect
 
 ```python
 from pigeons import Pigeons
 
-p = Pigeons(base_url="http://localhost:3891", api_key="pgn_...")
+pigeons = Pigeons(base_url="https://pigeons.example.com", api_key="pgn_...")
+```
 
-email = p.emails.send({
+With no arguments, `Pigeons()` reads `PIGEONS_URL` and `PIGEONS_API_KEY` from the environment.
+
+## Send email
+
+Requests take a dictionary with the same fields as the API, and responses are dictionaries.
+
+```python
+email = pigeons.emails.send({
     "to": "user@example.com",
-    "subject": "Hello from Pigeons",
-    "html": "<p>Welcome!</p>",
+    "subject": "Welcome aboard",
+    "html": "<h1>Welcome!</h1>",
 })
 
-print(email["id"])  # msg_...
+print(pigeons.emails.get(email["id"])["status"])  # queued, sent, delivered, bounced, ...
 ```
 
-## Configuration
-
-The SDK reads from constructor args or environment variables:
-
-```bash
-export PIGEONS_URL=http://localhost:3891
-export PIGEONS_API_KEY=pgn_...
-```
+Pass an idempotency key so a retried request never sends twice:
 
 ```python
-from pigeons import Pigeons
+pigeons.emails.send(
+    {"to": "user@example.com", "subject": "Your receipt", "html": "..."},
+    idempotency_key="order-4821-receipt",
+)
+```
 
-p = Pigeons()  # reads from env
+With a template, by slug or id, and its data:
+
+```python
+pigeons.emails.send({"to": "user@example.com", "templateId": "welcome", "data": {"name": "Alice"}})
+```
+
+## Agent inboxes
+
+An inbox is a real address that receives mail. Incoming messages are threaded, and `extractedText` holds only the new reply, without the quoted history.
+
+```python
+inbox = pigeons.inboxes.create({"name": "Support agent", "emailAddress": "support@example.com"})
+
+# Hear about new mail
+webhook = pigeons.webhooks.create({
+    "url": "https://agent.example.com/hooks/pigeons",
+    "events": ["inbox.message.received"],
+})
+
+# In the webhook handler. The body is {"event": ..., "data": {"inbox_id", "message_id", "thread_id"}}
+data = body["data"]
+message = pigeons.inboxes.messages.get(data["inbox_id"], data["message_id"])
+answer = agent.respond(message.get("extractedText") or message.get("text"))
+pigeons.inboxes.messages.create(data["inbox_id"], {
+    "to": message["from"],
+    "text": answer,
+    "inReplyTo": message["id"],  # keeps the thread and the "Re:" subject
+})
+```
+
+## Webhooks
+
+Every delivery is signed with the webhook's secret: the `X-Pigeons-Signature` header is the hex HMAC-SHA256 of the raw body.
+
+```python
+import hashlib
+import hmac
+
+def is_from_pigeons(raw_body: bytes, signature: str, secret: str) -> bool:
+    expected = hmac.new(secret.encode(), raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature)
+```
+
+`webhooks.create` returns the secret (`whsec_...`) once, or uses the one you pass.
+
+## Errors
+
+Failed requests raise `PigeonsError` with `type`, `code` and `status_code`, or one of its subclasses: `ValidationError`, `AuthError`, `NotFoundError` and `RateLimitError`.
+
+```python
+from pigeons import ValidationError
+
+try:
+    pigeons.emails.send({"to": "not-an-address", "subject": "Hi", "text": "Hi"})
+except ValidationError as err:
+    print(err)
 ```
 
 ## Resources
 
-- `p.emails` - send, get, list, cancel, batch
-- `p.domains` - add, list, verify, stats, delete
-- `p.api_keys` - create, list, revoke
-- `p.templates` - create, get, list, update, delete, preview
-- `p.contacts` - create, get, list, update, delete, batch, unsubscribe, resubscribe
-- `p.inboxes` - create, get, list, update, delete, pause, resume, set_catch_all
-  - `p.inboxes.messages` - list, get, create
-  - `p.inboxes.threads` - list, get, update
-- `p.webhooks` - create, get, list, update, delete
-- `p.campaigns` - create, get, list, update, send, cancel, pause, resume
-- `p.sequences` - create, get, list, update, activate, pause, enroll, enrollments
-- `p.topics` - create, get, list, update, delete
-- `p.stats` - get (global stats)
+| Resource | Methods |
+|---|---|
+| `emails` | `send`, `batch`, `get`, `list`, `cancel` |
+| `inboxes` | `create`, `get`, `list`, `update`, `delete`, `pause`, `resume`, `set_catch_all` |
+| `inboxes.messages` | `create`, `get`, `list` |
+| `inboxes.threads` | `get`, `list`, `update` |
+| `templates` | `create`, `get`, `list`, `update`, `delete`, `preview` |
+| `contacts` | `create`, `get`, `list`, `update`, `delete`, `batch`, `unsubscribe`, `resubscribe` |
+| `campaigns` | `create`, `get`, `list`, `update`, `send`, `cancel`, `pause`, `resume` |
+| `sequences` | `create`, `get`, `list`, `update`, `activate`, `pause`, `enroll`, `enrollments` |
+| `topics` | `create`, `get`, `list`, `update`, `delete` |
+| `webhooks` | `create`, `get`, `list`, `update`, `delete` |
+| `domains` | `add`, `list`, `verify`, `stats`, `delete` |
+| `api_keys` | `create`, `list`, `revoke` |
+| `stats` | `get` |
+
+The full API reference is in the [docs](https://pigeons.dev/docs). The [TypeScript SDK](https://www.npmjs.com/package/@pigeons/pigeons-ts) has the same resources.
 
 ## License
 

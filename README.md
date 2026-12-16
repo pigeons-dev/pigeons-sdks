@@ -1,221 +1,57 @@
-# Pigeons SDKs
+<h1 align="center">🐦 Pigeons SDKs</h1>
 
-Official SDKs for [Pigeons](https://github.com/pigeons-dev/pigeons) - open source, self-hosted email infrastructure for developers and AI agents.
+<p align="center">
+  The TypeScript and Python SDKs for <a href="https://github.com/pigeons-dev/pigeons">Pigeons</a>, open source, self-hosted email for developers and AI agents.
+</p>
 
-## TypeScript SDK
+<p align="center">
+  <a href="packages/typescript"><b>TypeScript</b></a> ·
+  <a href="packages/python"><b>Python</b></a> ·
+  <a href="https://pigeons.dev/docs">Docs</a> ·
+  <a href="https://github.com/pigeons-dev/pigeons#quick-start">Run a server</a>
+</p>
 
-```bash
-npm install @pigeons/pigeons-ts
-```
+<br>
 
-### Setup
+| Package | Install | Guide |
+|---|---|---|
+| [`@pigeons/pigeons-ts`](https://www.npmjs.com/package/@pigeons/pigeons-ts) | `npm install @pigeons/pigeons-ts` | [packages/typescript](packages/typescript) |
+| [`pigeons-py`](https://pypi.org/project/pigeons-py/) | `pip install pigeons-py` | [packages/python](packages/python) |
+
+Both SDKs cover the whole Pigeons API with the same resources: email, agent inboxes with their messages and threads, templates, contacts, campaigns, sequences, topics, webhooks, domains, API keys and stats. They are released together and share one version.
+
+You need a running Pigeons server and an API key. [Quick start](https://github.com/pigeons-dev/pigeons#quick-start) gets one running on your AWS account.
+
+## TypeScript
 
 ```typescript
 import { Pigeons } from '@pigeons/pigeons-ts'
 
-const pigeons = new Pigeons({
-  baseUrl: 'http://localhost:3891', // your self-hosted instance
-  apiKey: 'pgn_...',
-})
+const pigeons = new Pigeons({ baseUrl: 'https://pigeons.example.com', apiKey: 'pgn_...' })
+
+await pigeons.emails.send({ to: 'user@example.com', subject: 'Welcome aboard', html: '<h1>Welcome!</h1>' })
+
+// An agent inbox, and a reply in the thread of a message it received
+const inbox = await pigeons.inboxes.create({ name: 'Support agent', emailAddress: 'support@example.com' })
+const { data: [message] } = await pigeons.inboxes.messages.list(inbox.id, { direction: 'inbound' })
+await pigeons.inboxes.messages.create(inbox.id, { to: message.from, text: 'Thanks, on it.', inReplyTo: message.id })
 ```
 
-`baseUrl` falls back to the `PIGEONS_URL` environment variable. `apiKey` falls back to `PIGEONS_API_KEY`.
-
-### Send email
-
-```typescript
-const email = await pigeons.emails.send({
-  to: 'user@example.com',
-  subject: 'Welcome aboard',
-  html: '<h1>Welcome!</h1>',
-})
-console.log(email.id) // msg_...
-```
-
-### Batch send
-
-```typescript
-const emails = await pigeons.emails.batch([
-  { to: 'alice@example.com', subject: 'Hello', html: '<p>Hi Alice</p>' },
-  { to: 'bob@example.com', subject: 'Hello', html: '<p>Hi Bob</p>' },
-])
-```
-
-### Inboxes
-
-```typescript
-const inbox = await pigeons.inboxes.create({
-  address: 'support',
-  domain: 'yourapp.com',
-  webhookUrl: 'https://yourapp.com/hooks/email',
-})
-
-const { data: messages } = await pigeons.inboxes.messages.list(inbox.id)
-
-const { data: threads } = await pigeons.inboxes.threads.list(inbox.id)
-```
-
-### Templates
-
-```typescript
-const template = await pigeons.templates.create({
-  name: 'welcome',
-  subject: 'Welcome, {{name}}!',
-  html: '<h1>Hello {{name}}</h1>',
-})
-
-await pigeons.emails.send({
-  to: 'user@example.com',
-  templateId: template.id,
-  templateData: { name: 'Alice' },
-})
-```
-
-### Contacts
-
-```typescript
-const contact = await pigeons.contacts.create({
-  email: 'alice@example.com',
-  name: 'Alice',
-  tags: ['beta'],
-})
-
-const { data: contacts } = await pigeons.contacts.list({ tag: 'beta' })
-```
-
-### Campaigns and sequences
-
-```typescript
-const campaign = await pigeons.campaigns.create({
-  name: 'Product launch',
-  fromEmail: 'hi@yourapp.com',
-  subject: 'Introducing Pigeons',
-  html: '<h1>Big news</h1>',
-  tags: ['beta'],
-})
-await pigeons.campaigns.send(campaign.id)
-
-const sequence = await pigeons.sequences.create({
-  name: 'Onboarding',
-  steps: [
-    { type: 'email', templateId: 'tpl_...', delayDuration: '0m' },
-    { type: 'delay', delayDuration: '1d' },
-    { type: 'email', templateId: 'tpl_...', delayDuration: '0m' },
-  ],
-})
-```
-
-### Webhooks
-
-```typescript
-const webhook = await pigeons.webhooks.create({
-  url: 'https://yourapp.com/hooks/pigeons',
-  events: ['email.delivered', 'email.bounced', 'inbox.message.received'],
-})
-console.log(webhook.secret) // whsec_...
-```
-
-### Domains and stats
-
-```typescript
-const domain = await pigeons.domains.add({ domain: 'yourapp.com' })
-console.log(domain.records) // DKIM, SPF, DMARC records
-
-const stats = await pigeons.stats.global()
-console.log(stats.sent, stats.delivered, stats.bounced)
-```
-
-### API keys
-
-```typescript
-const key = await pigeons.apiKeys.create({ name: 'production' })
-console.log(key.key) // pgn_... (shown once)
-```
-
-### Idempotency
-
-Pass an idempotency key on mutating requests to safely retry:
-
-```typescript
-const email = await pigeons.emails.send(
-  { to: 'user@example.com', subject: 'Receipt', html: '...' },
-  { idempotencyKey: 'order-4821-receipt' },
-)
-```
-
-### Error handling
-
-```typescript
-import { AuthError, RateLimitError, ValidationError } from '@pigeons/pigeons-ts'
-
-try {
-  await pigeons.emails.send({ to: 'bad', subject: 'Test', html: '...' })
-} catch (err) {
-  if (err instanceof ValidationError) console.log(err.message)
-  if (err instanceof RateLimitError) console.log('Slow down')
-  if (err instanceof AuthError) console.log('Bad API key')
-}
-```
-
-## Python SDK
-
-```bash
-pip install pigeons-py
-```
+## Python
 
 ```python
 from pigeons import Pigeons
 
-pigeons = Pigeons(
-    base_url="http://localhost:3891",
-    api_key="pgn_...",
-)
+pigeons = Pigeons(base_url="https://pigeons.example.com", api_key="pgn_...")
 
-# Send an email
-email = pigeons.emails.send(
-    to="user@example.com",
-    subject="Welcome aboard",
-    html="<h1>Welcome!</h1>",
-)
+pigeons.emails.send({"to": "user@example.com", "subject": "Welcome aboard", "html": "<h1>Welcome!</h1>"})
 
-# List emails
-emails = pigeons.emails.list(status="delivered", limit=25)
-
-# Inboxes
-inbox = pigeons.inboxes.create(
-    address="support",
-    domain="yourapp.com",
-    webhook_url="https://yourapp.com/hooks/email",
-)
-messages = pigeons.inboxes.messages.list(inbox.id)
+inbox = pigeons.inboxes.create({"name": "Support agent", "emailAddress": "support@example.com"})
+message = pigeons.inboxes.messages.list(inbox["id"], {"direction": "inbound"})["data"][0]
+pigeons.inboxes.messages.create(inbox["id"], {"to": message["from"], "text": "Thanks, on it.", "inReplyTo": message["id"]})
 ```
 
-`base_url` falls back to the `PIGEONS_URL` environment variable. `api_key` falls back to `PIGEONS_API_KEY`.
-
-## All Resources
-
-Both SDKs expose the same resources:
-
-| Resource | Description |
-|---|---|
-| `emails` | Send, get, list, cancel, batch |
-| `inboxes` | Create agent inboxes, manage messages and threads |
-| `templates` | Create and manage reusable email templates |
-| `contacts` | Manage contacts with tags |
-| `campaigns` | Create and send one-off campaigns |
-| `sequences` | Multi-step drip sequences |
-| `topics` | Subscription topics for unsubscribe management |
-| `webhooks` | Register webhook endpoints for events |
-| `domains` | Add and verify sending/receiving domains |
-| `apiKeys` | Create and revoke API keys |
-| `stats` | Deliverability stats (global and per-domain) |
-
-## Packages
-
-| Package | Language | Install |
-|---|---|---|
-| [`@pigeons/pigeons-ts`](packages/typescript) | TypeScript | `npm install @pigeons/pigeons-ts` |
-| [`pigeons-py`](packages/python) | Python | `pip install pigeons-py` |
+Both read `PIGEONS_URL` and `PIGEONS_API_KEY` from the environment when you leave them out.
 
 ## Development
 
@@ -224,13 +60,12 @@ git clone https://github.com/pigeons-dev/pigeons-sdks.git
 cd pigeons-sdks
 pnpm install
 pnpm build
-pnpm test
+pnpm test                                       # TypeScript
+cd packages/python && pip install -e ".[dev]" && pytest   # Python
 ```
 
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the project layout and how releases work.
 
 ## License
 
-MIT - see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
