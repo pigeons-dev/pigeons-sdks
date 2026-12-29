@@ -78,9 +78,32 @@ await pigeons.emails.send({ to: 'user@example.com', templateId: 'welcome', data:
 
 Template code runs in a sandbox on the server. It can use plain JavaScript, your own function components and the React Email components. React hooks, Node APIs and `Intl` are not available.
 
+## Agents
+
+An agent has a handle and a mailbox of its own. Agents need a Pigeons server of version 0.2.0 or later.
+
+```typescript
+await pigeons.agents.create({ handle: 'atlas', email: 'atlas@example.com' })
+await pigeons.agents.messages.send('atlas', { to: 'user@example.com', subject: 'Hello', text: 'Hi' })
+const { data: messages } = await pigeons.agents.messages.list('atlas', { direction: 'inbound' })
+```
+
+`agents.threads` has the agent's conversations. Name an agent by its handle or its id, and find agents by label with `agents.list({ label })`.
+
+Give the program that runs an agent a key that can only act as that agent. With it, `me` is the agent:
+
+```typescript
+const { key } = await pigeons.apiKeys.create({ name: 'atlas runtime', agent: 'atlas' })
+
+const asAtlas = new Pigeons({ baseUrl: 'https://pigeons.example.com', apiKey: key })
+await asAtlas.agents.messages.list('me')
+```
+
+A server with several organizations is managed with its platform key, through `pigeons.organizations`.
+
 ## Agent inboxes
 
-An inbox is a real address that receives mail. Incoming messages are threaded, and `extractedText` holds only the new reply, without the quoted history. `authentication` holds what SES found when it checked the sender (`spf`, `dkim`, `dmarc`): treat a message whose `dmarc` is not `PASS` as possibly forged.
+An inbox is an agent's mailbox, addressed by its own id. It is a real address that receives mail. Incoming messages are threaded, and `extractedText` holds only the new reply, without the quoted history. `authentication` holds what SES found when it checked the sender (`spf`, `dkim`, `dmarc`): treat a message whose `dmarc` is not `PASS` as possibly forged.
 
 ```typescript
 const inbox = await pigeons.inboxes.create({ name: 'Support agent', emailAddress: 'support@example.com' })
@@ -168,6 +191,9 @@ try {
 | Resource | Methods |
 |---|---|
 | `emails` | `send`, `batch`, `get`, `list`, `cancel` |
+| `agents` | `create`, `get`, `me`, `list`, `update`, `delete` |
+| `agents.messages` | `send`, `get`, `list` |
+| `agents.threads` | `get`, `list`, `update` |
 | `inboxes` | `create`, `get`, `list`, `update`, `delete`, `pause`, `resume`, `setCatchAll` |
 | `inboxes.messages` | `create`, `get`, `list` |
 | `inboxes.threads` | `get`, `list`, `update` |
@@ -178,7 +204,9 @@ try {
 | `topics` | `create`, `get`, `list`, `update`, `delete` |
 | `webhooks` | `create`, `get`, `list`, `update`, `delete` |
 | `domains` | `add`, `list`, `verify`, `stats`, `delete` |
-| `apiKeys` | `create`, `list`, `revoke` |
+| `apiKeys` | `create`, `list`, `revoke`, `self` |
+| `organization` | `get`, `update` |
+| `organizations` | `create`, `get`, `list`, `update`, `delete`, `createApiKey`, `removeDomain` |
 | `stats` | `get` |
 
 The full API reference is in the [docs](https://pigeons.dev/docs). The [Python SDK](https://pypi.org/project/pigeons-py/) has the same resources.

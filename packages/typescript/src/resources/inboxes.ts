@@ -15,14 +15,18 @@ import type {
 
 // The API reads `label` for one label and `labels` for several that must all match. Servers before 0.1.5 only
 // read `label`, so the first label is always sent that way too.
-function setLabels(searchParams: URLSearchParams, labels?: string[]) {
+export function setLabels(searchParams: URLSearchParams, labels?: string[]) {
   if (!labels?.length) return
   searchParams.set('label', labels[0])
   if (labels.length > 1) searchParams.set('labels', labels.join(','))
 }
 
+/** Messages of a mailbox. `base` is where the mailbox is addressed: by inbox id, or by agent. */
 export class InboxMessagesResource {
-  constructor(private readonly http: HttpClient) {}
+  constructor(
+    private readonly http: HttpClient,
+    private readonly base: '/v1/inboxes' | '/v1/agents' = '/v1/inboxes',
+  ) {}
 
   async list(inboxId: string, params?: ListInboxMessagesParams): Promise<PaginatedResponse<InboxMessage>> {
     const searchParams = new URLSearchParams()
@@ -34,22 +38,25 @@ export class InboxMessagesResource {
 
     const query = searchParams.toString()
     const path = query
-      ? `/v1/inboxes/${inboxId}/messages?${query}`
-      : `/v1/inboxes/${inboxId}/messages`
+      ? `${this.base}/${inboxId}/messages?${query}`
+      : `${this.base}/${inboxId}/messages`
     return this.http.get<PaginatedResponse<InboxMessage>>(path)
   }
 
   async get(inboxId: string, messageId: string): Promise<InboxMessage> {
-    return this.http.get<InboxMessage>(`/v1/inboxes/${inboxId}/messages/${messageId}`)
+    return this.http.get<InboxMessage>(`${this.base}/${inboxId}/messages/${messageId}`)
   }
 
   async create(inboxId: string, params: SendInboxMessageParams): Promise<InboxMessage> {
-    return this.http.post<InboxMessage>(`/v1/inboxes/${inboxId}/messages`, params)
+    return this.http.post<InboxMessage>(`${this.base}/${inboxId}/messages`, params)
   }
 }
 
 export class InboxThreadsResource {
-  constructor(private readonly http: HttpClient) {}
+  constructor(
+    private readonly http: HttpClient,
+    private readonly base: '/v1/inboxes' | '/v1/agents' = '/v1/inboxes',
+  ) {}
 
   async list(inboxId: string, params?: ListThreadsParams): Promise<PaginatedResponse<Thread>> {
     const searchParams = new URLSearchParams()
@@ -59,17 +66,17 @@ export class InboxThreadsResource {
 
     const query = searchParams.toString()
     const path = query
-      ? `/v1/inboxes/${inboxId}/threads?${query}`
-      : `/v1/inboxes/${inboxId}/threads`
+      ? `${this.base}/${inboxId}/threads?${query}`
+      : `${this.base}/${inboxId}/threads`
     return this.http.get<PaginatedResponse<Thread>>(path)
   }
 
   async get(inboxId: string, threadId: string): Promise<Thread> {
-    return this.http.get<Thread>(`/v1/inboxes/${inboxId}/threads/${threadId}`)
+    return this.http.get<Thread>(`${this.base}/${inboxId}/threads/${threadId}`)
   }
 
   async update(inboxId: string, threadId: string, params: UpdateThreadParams): Promise<Thread> {
-    return this.http.patch<Thread>(`/v1/inboxes/${inboxId}/threads/${threadId}`, params)
+    return this.http.patch<Thread>(`${this.base}/${inboxId}/threads/${threadId}`, params)
   }
 }
 

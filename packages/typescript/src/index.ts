@@ -1,5 +1,7 @@
 export { Pigeons } from './pigeons.js'
 export type { PigeonsConfig } from './pigeons.js'
+export { AgentsResource, AgentMessagesResource } from './resources/agents.js'
+export { OrganizationResource, OrganizationsResource } from './resources/organizations.js'
 export { EmailsResource } from './resources/emails.js'
 export { DomainsResource } from './resources/domains.js'
 export { ApiKeysResource } from './resources/api-keys.js'
@@ -20,7 +22,17 @@ export type {
   AddDomainParams,
   DomainRecord,
   ApiKey,
+  ApiKeySelf,
   CreateApiKeyParams,
+  Agent,
+  CreateAgentParams,
+  UpdateAgentParams,
+  ListAgentsParams,
+  Organization,
+  CreateOrganizationParams,
+  UpdateOrganizationParams,
+  UpdateOrganizationSettingsParams,
+  ListOrganizationsParams,
   Template,
   CreateTemplateParams,
   UpdateTemplateParams,

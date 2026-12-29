@@ -77,6 +77,9 @@ export interface ApiKey {
   name: string
   prefix: string
   key?: string
+  /** `admin` keys act on the organization within their scopes, `agent` keys act as one agent */
+  kind?: 'admin' | 'agent'
+  agentId?: string | null
   scopes?: string[]
   expiresAt?: string
   lastUsedAt?: string
@@ -87,6 +90,105 @@ export interface CreateApiKeyParams {
   name: string
   scopes?: string[]
   expiresAt?: string
+  /** Makes a key that acts as this agent (handle or id) and can do nothing else. Takes no scopes */
+  agent?: string
+}
+
+export type ApiKeySelf =
+  | { kind: 'platform' }
+  | {
+      id: string
+      name: string
+      prefix: string
+      kind: 'admin' | 'agent'
+      organizationId: string
+      agentId: string | null
+      scopes: string[] | null
+      expiresAt: string | null
+    }
+
+export interface Organization {
+  id: string
+  name: string
+  externalId: string | null
+  status: 'active' | 'suspended'
+  /** Domain for agents created without an address */
+  defaultDomain: string | null
+  /** Sender for email that does not name one */
+  fromEmail: string | null
+  metadata: Record<string, unknown> | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CreateOrganizationParams {
+  name: string
+  /** Your own id for it. Creating a second one with the same id fails with 409 */
+  externalId?: string
+  metadata?: Record<string, unknown>
+}
+
+export interface UpdateOrganizationParams {
+  name?: string
+  status?: 'active' | 'suspended'
+  metadata?: Record<string, unknown>
+}
+
+export interface UpdateOrganizationSettingsParams {
+  defaultDomain?: string | null
+  fromEmail?: string | null
+}
+
+export interface ListOrganizationsParams {
+  cursor?: string
+  limit?: number
+  externalId?: string
+}
+
+export interface Agent {
+  id: string
+  organizationId: string
+  handle: string
+  name: string
+  description: string | null
+  labels: string[]
+  metadata: Record<string, unknown> | null
+  status: 'active' | 'paused'
+  /** The agent's mailbox, or null when it has none */
+  email: { address: string; inboxId: string } | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CreateAgentParams {
+  /** 2 to 40 lowercase letters, digits and hyphens, starting with a letter */
+  handle: string
+  /** An address, null for no mailbox, or left out to use the organization's default domain */
+  email?: string | null
+  name?: string
+  description?: string
+  labels?: string[]
+  metadata?: Record<string, unknown>
+}
+
+export interface UpdateAgentParams {
+  handle?: string
+  name?: string
+  description?: string | null
+  labels?: string[]
+  metadata?: Record<string, unknown>
+  status?: 'active' | 'paused'
+  /** Gives a mailbox to an agent that has none */
+  email?: string
+}
+
+export interface ListAgentsParams {
+  cursor?: string
+  limit?: number
+  status?: 'active' | 'paused'
+  label?: string
+  /** Agents that carry all of these */
+  labels?: string[]
 }
 
 export interface Template {
@@ -168,6 +270,8 @@ export interface ListContactsParams {
 
 export interface Inbox {
   id: string
+  /** The agent this is the mailbox of. Servers before 0.2.0 do not send it */
+  agentId?: string | null
   name: string
   emailAddress: string
   description?: string

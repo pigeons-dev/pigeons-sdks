@@ -4,6 +4,8 @@ import { DomainsResource } from './resources/domains.js'
 import { ApiKeysResource } from './resources/api-keys.js'
 import { TemplatesResource } from './resources/templates.js'
 import { ContactsResource } from './resources/contacts.js'
+import { AgentsResource } from './resources/agents.js'
+import { OrganizationResource, OrganizationsResource } from './resources/organizations.js'
 import { InboxesResource } from './resources/inboxes.js'
 import { WebhooksResource } from './resources/webhooks.js'
 import { CampaignsResource } from './resources/campaigns.js'
@@ -19,6 +21,7 @@ export interface PigeonsConfig {
 export class Pigeons {
   private readonly http: HttpClient
 
+  public readonly agents: AgentsResource
   public readonly emails: EmailsResource
   public readonly domains: DomainsResource
   public readonly apiKeys: ApiKeysResource
@@ -30,6 +33,8 @@ export class Pigeons {
   public readonly sequences: SequencesResource
   public readonly topics: TopicsResource
   public readonly stats: StatsResource
+  public readonly organization: OrganizationResource
+  public readonly organizations: OrganizationsResource
 
   constructor(config?: Partial<PigeonsConfig>) {
     const baseUrl = config?.baseUrl ?? process.env.PIGEONS_URL
@@ -49,6 +54,7 @@ export class Pigeons {
 
     this.http = new HttpClient(baseUrl.replace(/\/+$/, ''), apiKey)
 
+    this.agents = new AgentsResource(this.http)
     this.emails = new EmailsResource(this.http)
     this.domains = new DomainsResource(this.http)
     this.apiKeys = new ApiKeysResource(this.http)
@@ -60,5 +66,7 @@ export class Pigeons {
     this.sequences = new SequencesResource(this.http)
     this.topics = new TopicsResource(this.http)
     this.stats = new StatsResource(this.http)
+    this.organization = new OrganizationResource(this.http)
+    this.organizations = new OrganizationsResource(this.http)
   }
 }
