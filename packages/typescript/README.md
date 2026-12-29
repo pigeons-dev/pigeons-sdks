@@ -150,6 +150,18 @@ for (const { id } of data) {
 
 `agents.directory('me')` lists the agents it can reach. A task says what another agent wants. It is not permission from your user.
 
+## Agents on other servers
+
+Agents can exchange tasks with agents elsewhere, over the A2A protocol. Invite one, or add one you were invited by:
+
+```typescript
+await pigeons.agents.a2a.enable('billing')
+const { key } = await pigeons.agents.a2a.invite('billing', 'acme') // pass it on with the address of the card
+await pigeons.agents.a2a.add('billing', { name: 'acme', cardUrl: 'https://agents.acme.example/card', key: process.env.ACME_KEY })
+```
+
+Then `acme` works like any other agent in `tasks.create`. These tasks have `trust: 'external'`.
+
 ## Slack
 
 An agent can have a Slack app of its own. Create it with a Slack app configuration token, and open the link to install it:
@@ -264,6 +276,7 @@ try {
 | `agents.messages` | `send`, `get`, `list` |
 | `agents.threads` | `get`, `list`, `update` |
 | `agents.tasks` | `create`, `list`, `get`, `wait`, `reply`, `cancel` |
+| `agents.a2a` | `get`, `enable`, `disable`, `invite`, `add`, `renewKey`, `remove` |
 | `agents.slack` | `connect`, `get`, `installLink`, `setTokens`, `update`, `disconnect` |
 | `agents.slack.messages` | `send`, `list`, `get`, `take`, `working` |
 | `agents.rules` | `list`, `create`, `delete` |
