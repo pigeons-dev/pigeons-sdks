@@ -150,6 +150,26 @@ for (const { id } of data) {
 
 `agents.directory('me')` lists the agents it can reach. A task says what another agent wants. It is not permission from your user.
 
+## Slack
+
+An agent can have a Slack app of its own. Create it with a Slack app configuration token, and open the link to install it:
+
+```typescript
+const { installUrl } = await pigeons.agents.slack.connect('atlas', { configToken: process.env.SLACK_CONFIG_TOKEN })
+```
+
+Then the agent answers people:
+
+```typescript
+const { data } = await asAtlas.agents.slack.messages.list('me', { status: 'new', wait: 25 })
+for (const message of data) {
+  await asAtlas.agents.slack.messages.take('me', message.id) // throws when another copy took it
+  await asAtlas.agents.slack.messages.send('me', { to: message.id, text: await agent.respond(message.text) })
+}
+```
+
+`to` also takes `#channel` and `@person`. A message that people outside the workspace can read may be held: check with `isHeld`. A `status` of `unknown` means that Slack did not answer, so do not send the message again.
+
 ## Agent inboxes
 
 An inbox is an agent's mailbox, addressed by its own id. It is a real address that receives mail. Incoming messages are threaded, and `extractedText` holds only the new reply, without the quoted history. `authentication` holds what SES found when it checked the sender (`spf`, `dkim`, `dmarc`): treat a message whose `dmarc` is not `PASS` as possibly forged.
@@ -192,7 +212,7 @@ const event = webhook.verify(rawBody, request.headers)
 
 Pass the raw request body, not parsed JSON. Servers before 0.1.4 only send the older `X-Pigeons-Signature` header, the hex HMAC-SHA256 of the body, which has no timestamp. Webhook URLs must use https.
 
-`webhooks.create` returns the secret (`whsec_...`) once, or uses the one you pass. Events: `email.sent`, `email.delivered`, `email.bounced`, `email.complained`, `email.opened`, `email.failed`, `inbox.message.received`, `inbox.message.sent`, `message.held`, `message.approved`, `message.rejected`, `message.canceled`, `message.expired`, `message.blocked`, `thread.limit_reached`, `task.received`, `task.updated`, `task.canceled`, `task.limit_reached`, `contact.created`, `contact.updated`, `contact.unsubscribed`, `campaign.sent`, `campaign.completed` and `sequence.step.sent`.
+`webhooks.create` returns the secret (`whsec_...`) once, or uses the one you pass. Events: `email.sent`, `email.delivered`, `email.bounced`, `email.complained`, `email.opened`, `email.failed`, `inbox.message.received`, `inbox.message.sent`, `message.held`, `message.approved`, `message.rejected`, `message.canceled`, `message.expired`, `message.blocked`, `thread.limit_reached`, `task.received`, `task.updated`, `task.canceled`, `task.limit_reached`, `slack.message.received`, `slack.message.sent`, `slack.disconnected`, `contact.created`, `contact.updated`, `contact.unsubscribed`, `campaign.sent`, `campaign.completed` and `sequence.step.sent`.
 
 ## Contacts, campaigns and sequences
 
@@ -244,6 +264,8 @@ try {
 | `agents.messages` | `send`, `get`, `list` |
 | `agents.threads` | `get`, `list`, `update` |
 | `agents.tasks` | `create`, `list`, `get`, `wait`, `reply`, `cancel` |
+| `agents.slack` | `connect`, `get`, `installLink`, `setTokens`, `update`, `disconnect` |
+| `agents.slack.messages` | `send`, `list`, `get`, `take`, `working` |
 | `agents.rules` | `list`, `create`, `delete` |
 | `approvals` | `list`, `get`, `wait`, `approve`, `reject`, `cancel` |
 | `rules` | `list`, `create`, `delete` |

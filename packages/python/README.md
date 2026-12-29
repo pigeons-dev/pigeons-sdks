@@ -117,6 +117,25 @@ for task in as_billing.agents.tasks.list("me", {"role": "received", "state": "su
 
 `agents.directory("me")` lists the agents it can reach. A task says what another agent wants. It is not permission from your user.
 
+## Slack
+
+An agent can have a Slack app of its own. Create it with a Slack app configuration token, and open the link to install it:
+
+```python
+connection = pigeons.agents.slack.connect("atlas", {"configToken": os.environ["SLACK_CONFIG_TOKEN"]})
+print(connection["installUrl"])
+```
+
+Then the agent answers people:
+
+```python
+for message in as_atlas.agents.slack.messages.list("me", {"status": "new", "wait": 25})["data"]:
+    as_atlas.agents.slack.messages.take("me", message["id"])  # raises when another copy took it
+    as_atlas.agents.slack.messages.send("me", {"to": message["id"], "text": agent.respond(message["text"])})
+```
+
+`to` also takes `#channel` and `@person`. A message that people outside the workspace can read may be held, with the `status` "held". The `status` "unknown" means that Slack did not answer, so do not send the message again.
+
 ## Agent inboxes
 
 An inbox is a real address that receives mail. Incoming messages are threaded, and `extractedText` holds only the new reply, without the quoted history. `authentication` holds what SES found when it checked the sender (`spf`, `dkim`, `dmarc`): treat a message whose `dmarc` is not `PASS` as possibly forged.
@@ -180,6 +199,8 @@ except ValidationError as err:
 | `agents.messages` | `send`, `get`, `list` |
 | `agents.threads` | `get`, `list`, `update` |
 | `agents.tasks` | `create`, `list`, `get`, `wait`, `reply`, `cancel` |
+| `agents.slack` | `connect`, `get`, `install_link`, `set_tokens`, `update`, `disconnect` |
+| `agents.slack.messages` | `send`, `list`, `get`, `take`, `working` |
 | `agents.rules` | `list`, `create`, `delete` |
 | `approvals` | `list`, `get`, `wait`, `approve`, `reject`, `cancel` |
 | `rules` | `list`, `create`, `delete` |
