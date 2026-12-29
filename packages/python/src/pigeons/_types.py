@@ -849,6 +849,22 @@ class CampaignStats(TypedDict):
     failed: int
 
 
+class AudienceTags(TypedDict, total=False):
+    contains: str
+    containsAny: list[str]
+    containsAll: list[str]
+
+
+class AudienceFilter(TypedDict, total=False):
+    """Who a campaign is for. Every condition has to hold. Without a filter it goes to every contact."""
+
+    tags: AudienceTags
+    properties: dict[str, Any]
+    email: str
+    firstName: str
+    lastName: str
+
+
 class Campaign(TypedDict):
     id: str
     name: str
@@ -858,7 +874,7 @@ class Campaign(TypedDict):
     templateData: NotRequired[dict[str, Any]]
     fromName: NotRequired[str]
     fromEmail: NotRequired[str]
-    audienceFilter: NotRequired[dict[str, Any]]
+    audienceFilter: NotRequired[AudienceFilter]
     status: Literal["draft", "scheduled", "sending", "paused", "sent", "cancelled"]
     scheduledAt: NotRequired[str]
     startedAt: NotRequired[str]
@@ -876,7 +892,7 @@ class CreateCampaignParams(TypedDict):
     templateData: NotRequired[dict[str, Any]]
     fromName: NotRequired[str]
     fromEmail: NotRequired[str]
-    audienceFilter: NotRequired[dict[str, Any]]
+    audienceFilter: NotRequired[AudienceFilter]
     scheduledAt: NotRequired[str]
 
 
@@ -888,7 +904,7 @@ class UpdateCampaignParams(TypedDict):
     templateData: NotRequired[dict[str, Any]]
     fromName: NotRequired[str]
     fromEmail: NotRequired[str]
-    audienceFilter: NotRequired[dict[str, Any]]
+    audienceFilter: NotRequired[AudienceFilter]
     scheduledAt: NotRequired[str]
 
 

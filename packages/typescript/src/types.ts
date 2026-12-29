@@ -795,7 +795,7 @@ export interface Campaign {
   templateData?: Record<string, unknown>
   fromName?: string
   fromEmail?: string
-  audienceFilter?: Record<string, unknown>
+  audienceFilter?: AudienceFilter
   status: 'draft' | 'scheduled' | 'sending' | 'paused' | 'sent' | 'cancelled'
   scheduledAt?: string
   startedAt?: string
@@ -803,6 +803,16 @@ export interface Campaign {
   stats: { total: number; sent: number; delivered: number; opened: number; bounced: number; complained: number; failed: number }
   createdAt: string
   updatedAt: string
+}
+
+/** Who a campaign is for. Every condition has to hold. Without a filter it goes to every contact */
+export interface AudienceFilter {
+  tags?: { contains?: string; containsAny?: string[]; containsAll?: string[] }
+  /** Properties of the contact, compared as they are */
+  properties?: Record<string, string | number | boolean | null>
+  email?: string
+  firstName?: string
+  lastName?: string
 }
 
 export interface CreateCampaignParams {
@@ -813,7 +823,7 @@ export interface CreateCampaignParams {
   templateData?: Record<string, unknown>
   fromName?: string
   fromEmail?: string
-  audienceFilter?: Record<string, unknown>
+  audienceFilter?: AudienceFilter
   scheduledAt?: string
 }
 
@@ -825,7 +835,7 @@ export interface UpdateCampaignParams {
   templateData?: Record<string, unknown>
   fromName?: string
   fromEmail?: string
-  audienceFilter?: Record<string, unknown>
+  audienceFilter?: AudienceFilter
   scheduledAt?: string
 }
 

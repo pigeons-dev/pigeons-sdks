@@ -109,6 +109,7 @@ export type {
   ListWebhooksParams,
   PaginatedResponse,
   Campaign,
+  AudienceFilter,
   CreateCampaignParams,
   UpdateCampaignParams,
   ListCampaignsParams,
