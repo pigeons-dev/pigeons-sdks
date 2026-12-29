@@ -137,8 +137,8 @@ export interface SendingStatus {
   pausedAt: string | null
   dailyRecipientLimit: number | null
   today: { recipients: number; outsideRecipients: number }
-  /** Counted since sending was last resumed, over at most `days` days */
-  lastDays: { days: number; recipients: number; bounces: number; complaints: number; bounceRate: number; complaintRate: number }
+  /** Counted since sending was last resumed, over at most `days` days. The rates are shares of `outsideRecipients` */
+  lastDays: { days: number; recipients: number; outsideRecipients: number; bounces: number; complaints: number; bounceRate: number; complaintRate: number }
   /** Rates are shares between 0 and 1. Nothing is judged before `minimumRecipients` were written to */
   thresholds: { minimumRecipients: number; bounceRate: { warn: number; pause: number }; complaintRate: { warn: number; pause: number } }
 }

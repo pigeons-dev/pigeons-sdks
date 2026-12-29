@@ -161,6 +161,8 @@ class SendingToday(TypedDict):
 class SendingLastDays(TypedDict):
     days: int
     recipients: int
+    # Those outside the organization's own domains. The rates are shares of these
+    outsideRecipients: int
     bounces: int
     complaints: int
     bounceRate: float
