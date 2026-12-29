@@ -419,6 +419,7 @@ REQUESTS = [
     (lambda p: p.organizations.pause_sending("org_1"), "POST", "/v1/organizations/org_1/sending/pause", {}),
     (lambda p: p.organizations.resume_sending("org_1"), "POST", "/v1/organizations/org_1/sending/resume", {}),
     (lambda p: p.organizations.update("org_1", {"dailyRecipientLimit": None}), "PATCH", "/v1/organizations/org_1", {"dailyRecipientLimit": None}),
+    (lambda p: p.webhooks.rotate_secret("whk_1"), "POST", "/v1/webhooks/whk_1/rotate-secret", {}),
     (lambda p: p.agents.create({"handle": "atlas", "email": None}), "POST", "/v1/agents", {"handle": "atlas", "email": None}),
     (lambda p: p.agents.list({"label": "support", "limit": 5}), "GET", "/v1/agents?limit=5&label=support", None),
     (lambda p: p.agents.get("atlas"), "GET", "/v1/agents/atlas", None),

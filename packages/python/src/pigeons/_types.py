@@ -634,7 +634,10 @@ class Webhook(TypedDict):
     agentId: NotRequired[str | None]
     url: str
     events: list[str]
+    # Only in the answer that creates the webhook or replaces its secret
     secret: NotRequired[str]
+    # Set while the secret before the last change still signs deliveries too
+    previousSecretExpiresAt: NotRequired[str | None]
     status: Literal["active", "disabled"]
     failureCount: int
     lastTriggeredAt: NotRequired[str]

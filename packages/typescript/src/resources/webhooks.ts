@@ -48,6 +48,14 @@ export class WebhooksResource {
     return this.http.post<{ id: string; status: string }>(path`/v1/webhooks/${id}/deliveries/${deliveryId}/replay`, {})
   }
 
+  /**
+   * Gives the webhook a new secret, returned here and nowhere else. Deliveries are signed with the old one too for
+   * 24 hours: pass both to `verifyWebhook` until you have changed your receiver.
+   */
+  async rotateSecret(id: string): Promise<Webhook & { secret: string }> {
+    return this.http.post<Webhook & { secret: string }>(path`/v1/webhooks/${id}/rotate-secret`, {})
+  }
+
   async delete(id: string): Promise<{ id: string; deleted: boolean }> {
     return this.http.delete<{ id: string; deleted: boolean }>(path`/v1/webhooks/${id}`)
   }

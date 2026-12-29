@@ -115,3 +115,5 @@ export type {
   GlobalStats,
 } from './types.js'
 export { PigeonsError, ValidationError, AuthError, NotFoundError, RateLimitError } from './errors.js'
+export { verifyWebhook, WebhookVerificationError } from './webhook-verification.js'
+export type { WebhookEvent, WebhookHeaders, VerifyWebhookOptions } from './webhook-verification.js'

@@ -174,18 +174,19 @@ pigeons.inboxes.messages.create(data["inbox_id"], {
 
 ## Webhooks
 
-Every delivery is signed the [Standard Webhooks](https://www.standardwebhooks.com) way. The `webhook-id`, `webhook-timestamp` and `webhook-signature` headers cover the delivery id, the time and the body, so a receiver can reject forged, old and repeated deliveries. Verify them with the `standardwebhooks` package:
+Every delivery is signed the [Standard Webhooks](https://www.standardwebhooks.com) way. Anyone who knows your endpoint can post to it, so check each delivery before you act on it:
 
 ```python
-from standardwebhooks import Webhook
+from pigeons import verify_webhook, WebhookVerificationError
 
-webhook = Webhook(secret)  # the whsec_... secret from webhooks.create
-
-# Raises if the signature is wrong or the delivery is more than five minutes old
-event = webhook.verify(raw_body, request.headers)
+try:
+    # The raw body, not parsed JSON. Refuses a wrong signature and a delivery older than five minutes
+    event = verify_webhook(raw_body, request.headers, secret)
+except WebhookVerificationError:
+    abort(400)
 ```
 
-Pass the raw request body, not parsed JSON. Servers before 0.1.4 only send the older `X-Pigeons-Signature` header, the hex HMAC-SHA256 of the body, which has no timestamp. Webhook URLs must use https.
+`webhooks.rotate_secret(id)` replaces a secret. For 24 hours deliveries are signed with both, so pass `[new_secret, old_secret]` until your receiver is changed. The older `X-Pigeons-Signature` header has no time in it and is removed in server 0.3.0.
 
 `webhooks.create` returns the secret (`whsec_...`) once, or uses the one you pass.
 
@@ -226,11 +227,12 @@ except ValidationError as err:
 | `campaigns` | `create`, `get`, `list`, `update`, `send`, `cancel`, `pause`, `resume` |
 | `sequences` | `create`, `get`, `list`, `update`, `activate`, `pause`, `enroll`, `enrollments` |
 | `topics` | `create`, `get`, `list`, `update`, `delete` |
-| `webhooks` | `create`, `get`, `list`, `update`, `delete`, `deliveries`, `replay` |
+| `webhooks` | `create`, `get`, `list`, `update`, `delete`, `deliveries`, `replay`, `rotate_secret` |
+| `suppressions` | `list`, `add`, `get`, `remove` |
 | `domains` | `add`, `list`, `verify`, `stats`, `delete` |
 | `api_keys` | `create`, `list`, `revoke`, `self` |
-| `organization` | `get`, `update` |
-| `organizations` | `create`, `get`, `list`, `update`, `delete`, `create_api_key`, `remove_domain` |
+| `organization` | `get`, `update`, `sending`, `pause_sending`, `resume_sending` |
+| `organizations` | `create`, `get`, `list`, `update`, `delete`, `create_api_key`, `remove_domain`, `sending`, `pause_sending`, `resume_sending` |
 | `stats` | `get` |
 
 The full API reference is in the [docs](https://pigeons.dev/docs). The [TypeScript SDK](https://www.npmjs.com/package/@pigeons/pigeons-ts) has the same resources.

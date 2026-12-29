@@ -45,5 +45,13 @@ class Webhooks:
         """Sends a delivery again, with the same `webhook-id`."""
         return self._http.post(route("/v1/webhooks/{}/deliveries/{}/replay", id, delivery_id), json={})
 
+    def rotate_secret(self, id: str) -> Webhook:
+        """Gives the webhook a new secret, returned here and nowhere else.
+
+        Deliveries are signed with the old one too for 24 hours: pass both to ``verify_webhook`` until you have
+        changed your receiver.
+        """
+        return self._http.post(route("/v1/webhooks/{}/rotate-secret", id), json={})
+
     def delete(self, id: str) -> dict:
         return self._http.delete(route("/v1/webhooks/{}", id))

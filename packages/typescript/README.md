@@ -211,18 +211,21 @@ await pigeons.inboxes.threads.update(inbox.id, thread.id, { status: 'closed' })
 
 ## Webhooks
 
-Every delivery is a `POST` with the body `{ event, data }`, signed the [Standard Webhooks](https://www.standardwebhooks.com) way. The `webhook-id`, `webhook-timestamp` and `webhook-signature` headers cover the delivery id, the time and the body, so a receiver can reject forged, old and repeated deliveries. Verify them with the `standardwebhooks` package:
+Every delivery is a `POST` with the body `{ event, data }`, signed the [Standard Webhooks](https://www.standardwebhooks.com) way. Anyone who knows your endpoint can post to it, so check each delivery before you act on it:
 
 ```typescript
-import { Webhook } from 'standardwebhooks'
+import { verifyWebhook, WebhookVerificationError } from '@pigeons/pigeons-ts'
 
-const webhook = new Webhook(secret) // the whsec_... secret from webhooks.create
-
-// Throws if the signature is wrong or the delivery is more than five minutes old
-const event = webhook.verify(rawBody, request.headers)
+try {
+  // The raw body, not parsed JSON. Refuses a wrong signature and a delivery older than five minutes
+  const event = await verifyWebhook(rawBody, request.headers, secret)
+} catch (err) {
+  if (err instanceof WebhookVerificationError) return new Response('Invalid signature', { status: 400 })
+  throw err
+}
 ```
 
-Pass the raw request body, not parsed JSON. Servers before 0.1.4 only send the older `X-Pigeons-Signature` header, the hex HMAC-SHA256 of the body, which has no timestamp. Webhook URLs must use https.
+`webhooks.rotateSecret(id)` replaces a secret. For 24 hours deliveries are signed with both, so pass `[newSecret, oldSecret]` until your receiver is changed. Webhook URLs must use https. The older `X-Pigeons-Signature` header has no time in it and is removed in server 0.3.0.
 
 `webhooks.create` returns the secret (`whsec_...`) once, or uses the one you pass. Events: `email.sent`, `email.delivered`, `email.bounced`, `email.complained`, `email.opened`, `email.failed`, `inbox.message.received`, `inbox.message.sent`, `message.held`, `message.approved`, `message.rejected`, `message.canceled`, `message.expired`, `message.blocked`, `thread.limit_reached`, `task.received`, `task.updated`, `task.canceled`, `task.limit_reached`, `slack.message.received`, `slack.message.sent`, `slack.disconnected`, `contact.created`, `contact.updated`, `contact.unsubscribed`, `campaign.sent`, `campaign.completed` and `sequence.step.sent`.
 
@@ -291,11 +294,12 @@ try {
 | `campaigns` | `create`, `get`, `list`, `update`, `send`, `cancel`, `pause`, `resume` |
 | `sequences` | `create`, `get`, `list`, `update`, `activate`, `pause`, `enroll`, `enrollments` |
 | `topics` | `create`, `get`, `list`, `update`, `delete` |
-| `webhooks` | `create`, `get`, `list`, `update`, `delete`, `deliveries`, `replay` |
+| `webhooks` | `create`, `get`, `list`, `update`, `delete`, `deliveries`, `replay`, `rotateSecret` |
+| `suppressions` | `list`, `add`, `get`, `remove` |
 | `domains` | `add`, `list`, `verify`, `stats`, `delete` |
 | `apiKeys` | `create`, `list`, `revoke`, `self` |
-| `organization` | `get`, `update` |
-| `organizations` | `create`, `get`, `list`, `update`, `delete`, `createApiKey`, `removeDomain` |
+| `organization` | `get`, `update`, `sending`, `pauseSending`, `resumeSending` |
+| `organizations` | `create`, `get`, `list`, `update`, `delete`, `createApiKey`, `removeDomain`, `sending`, `pauseSending`, `resumeSending` |
 | `stats` | `get` |
 
 The full API reference is in the [docs](https://pigeons.dev/docs). The [Python SDK](https://pypi.org/project/pigeons-py/) has the same resources.

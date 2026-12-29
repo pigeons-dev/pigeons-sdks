@@ -1,5 +1,6 @@
 from ._client import Pigeons
 from ._errors import PigeonsError, ValidationError, AuthError, NotFoundError, RateLimitError
+from ._webhooks import verify_webhook, WebhookVerificationError
 from ._types import (
     Email,
     SendEmailParams,
@@ -106,6 +107,8 @@ __all__ = [
     "AuthError",
     "NotFoundError",
     "RateLimitError",
+    "verify_webhook",
+    "WebhookVerificationError",
     "Email",
     "SendEmailParams",
     "ListEmailsParams",

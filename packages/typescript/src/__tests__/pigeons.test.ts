@@ -123,6 +123,7 @@ describe('suppressions and sending', () => {
     ['pause one', () => pigeons.organizations.pauseSending('org_1'), 'POST /v1/organizations/org_1/sending/pause', {}],
     ['resume one', () => pigeons.organizations.resumeSending('org_1'), 'POST /v1/organizations/org_1/sending/resume', {}],
     ['limit of one', () => pigeons.organizations.update('org_1', { dailyRecipientLimit: null }), 'PATCH /v1/organizations/org_1', { dailyRecipientLimit: null }],
+    ['a new webhook secret', () => pigeons.webhooks.rotateSecret('whk_1'), 'POST /v1/webhooks/whk_1/rotate-secret', {}],
   ])('%s', async (_what, call, request, body) => {
     let seen: unknown[] = []
     const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {

@@ -586,7 +586,10 @@ export interface Webhook {
   agentId?: string | null
   url: string
   events: string[]
+  /** Only in the answer that creates the webhook or replaces its secret */
   secret?: string
+  /** Set while the secret before the last change still signs deliveries too */
+  previousSecretExpiresAt?: string | null
   status: 'active' | 'disabled'
   failureCount: number
   lastTriggeredAt?: string
