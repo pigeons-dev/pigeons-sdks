@@ -904,3 +904,96 @@ class ListTasksParams(TypedDict):
     wait: NotRequired[int]
     cursor: NotRequired[str]
     limit: NotRequired[int]
+
+
+# --- Slack ---
+
+
+class SlackConnection(TypedDict):
+    id: str
+    # creating, install_needed, connected or disconnected
+    status: str
+    # "socket": the server connects to Slack. "http": Slack calls the server
+    mode: str
+    appId: str | None
+    botUserId: str | None
+    team: dict[str, Any] | None
+    notify: dict[str, Any] | None
+    approvers: list[dict[str, str]]
+    error: str | None
+    # Where a person installs the app, while it is not installed
+    installUrl: NotRequired[str]
+    createdAt: str
+    updatedAt: str
+
+
+class SlackTokens(TypedDict):
+    botToken: NotRequired[str]
+    appToken: NotRequired[str]
+    signingSecret: NotRequired[str]
+
+
+class ConnectSlackParams(SlackTokens):
+    # Slack's app configuration token. Used once and not stored
+    configToken: NotRequired[str]
+    mode: NotRequired[str]
+
+
+class UpdateSlackParams(TypedDict):
+    # A channel by id or "#name", or None for no news
+    channel: NotRequired[str | None]
+    # Any of "approvals", "email" and "tasks"
+    on: NotRequired[list[str]]
+    # Slack users by id or "@name"
+    approvers: NotRequired[list[str]]
+
+
+# "from" is a Python keyword, so this type is written as a call
+SlackMessage = TypedDict(
+    "SlackMessage",
+    {
+        "id": str,
+        "organizationId": str,
+        "agentId": str,
+        "direction": str,
+        "channel": str,
+        # direct, group or channel
+        "channelType": str,
+        # None for the agent's own messages
+        "from": "dict[str, Any] | None",
+        "text": str,
+        # allowed, member or stranger
+        "trust": str | None,
+        # "unknown" means Slack did not answer: it may have been posted, so do not send it again
+        "status": str,
+        "slackTs": str | None,
+        "thread": str | None,
+        "messageId": str | None,
+        "createdAt": str,
+        "updatedAt": str,
+    },
+)
+
+
+class SendSlackMessageParams(TypedDict):
+    # A channel or person, by id or name, or the id of a message to answer
+    to: str
+    text: str
+    thread: NotRequired[str]
+    # Your own id for the message, which makes sending it again safe
+    messageId: NotRequired[str]
+    # Shown to the person who approves the message, if it is held
+    reason: NotRequired[str]
+    expiresInHours: NotRequired[float]
+
+
+class ListSlackMessagesParams(TypedDict):
+    direction: NotRequired[str]
+    status: NotRequired[str]
+    channel: NotRequired[str]
+    thread: NotRequired[str]
+    # With an admin key: messages that were kept from the agent
+    blocked: NotRequired[bool]
+    wait: NotRequired[int]
+    cursor: NotRequired[str]
+    limit: NotRequired[int]

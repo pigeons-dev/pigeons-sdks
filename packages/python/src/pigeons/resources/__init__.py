@@ -1,4 +1,5 @@
 from .agents import Agents, AgentMessages
+from .slack import AgentSlack, SlackMessages
 from .tasks import AgentTasks
 from .approvals import AgentRules, Approvals, Audit, Rules
 from .emails import Emails
@@ -19,6 +20,8 @@ __all__ = [
     "AgentMessages",
     "AgentRules",
     "AgentTasks",
+    "AgentSlack",
+    "SlackMessages",
     "Approvals",
     "Audit",
     "Rules",
