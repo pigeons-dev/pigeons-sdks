@@ -395,7 +395,7 @@ export interface Approval {
   agentId: string
   inboxId: string
   status: 'pending' | 'approved' | 'rejected' | 'expired' | 'canceled'
-  why: 'new_recipient' | 'sender_check_failed'
+  why: 'new_recipient' | 'sender_check_failed' | 'outside_workspace'
   /** The addresses it was held for */
   recipients: string[]
   /** The agent's own explanation */
@@ -823,6 +823,92 @@ export interface ListTasksParams {
   state?: TaskState
   contextId?: string
   /** Seconds to wait until there is a task */
+  wait?: number
+  cursor?: string
+  limit?: number
+}
+
+// Slack
+
+export type SlackNews = 'approvals' | 'email' | 'tasks'
+
+export interface SlackConnection {
+  id: string
+  status: 'creating' | 'install_needed' | 'connected' | 'disconnected'
+  /** `socket`: the server connects to Slack. `http`: Slack calls the server */
+  mode: 'socket' | 'http'
+  appId: string | null
+  botUserId: string | null
+  team: { id: string; name: string | null } | null
+  notify: { channel: string; channelName: string; on: SlackNews[] } | null
+  approvers: Array<{ id: string; name: string }>
+  error: string | null
+  /** Where a person installs the app, while it is not installed */
+  installUrl?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface SlackTokens {
+  botToken?: string
+  appToken?: string
+  signingSecret?: string
+}
+
+export interface ConnectSlackParams extends SlackTokens {
+  /** Slack's app configuration token. Used once and not stored */
+  configToken?: string
+  mode?: 'socket' | 'http'
+}
+
+export interface UpdateSlackParams {
+  /** A channel by id or `#name`, or null for no news */
+  channel?: string | null
+  on?: SlackNews[]
+  /** Slack users by id or `@name` */
+  approvers?: string[]
+}
+
+export interface SlackMessage {
+  id: string
+  organizationId: string
+  agentId: string
+  direction: 'inbound' | 'outbound'
+  channel: string
+  channelType: 'direct' | 'group' | 'channel'
+  /** Who wrote it. Null for the agent's own messages */
+  from: { id: string; name: string | null } | null
+  text: string
+  /** `member` is someone of the workspace, `allowed` has a contact rule, `stranger` is anyone else */
+  trust: 'allowed' | 'member' | 'stranger' | null
+  /** Outbound `unknown` means Slack did not answer: it may have been posted, so do not send it again */
+  status: 'checking' | 'new' | 'taken' | 'sending' | 'sent' | 'failed' | 'unknown'
+  slackTs: string | null
+  thread: string | null
+  messageId: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface SendSlackMessageParams {
+  /** A channel or person, by id or name, or the id of a message to answer */
+  to: string
+  text: string
+  thread?: string
+  /** Your own id for the message, which makes sending it again safe */
+  messageId?: string
+  /** Shown to the person who approves the message, if it is held */
+  reason?: string
+  expiresInHours?: number
+}
+
+export interface ListSlackMessagesParams {
+  direction?: 'inbound' | 'outbound'
+  status?: 'new' | 'taken' | 'sending' | 'sent' | 'failed' | 'unknown'
+  channel?: string
+  thread?: string
+  /** With an admin key: messages that were kept from the agent */
+  blocked?: boolean
   wait?: number
   cursor?: string
   limit?: number

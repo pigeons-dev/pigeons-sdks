@@ -11,10 +11,11 @@ import type {
   ListAuditParams,
   PaginatedResponse,
   RejectParams,
+  SlackMessage,
 } from '../types.js'
 
 /** Whether a send is waiting for a person instead of having gone out. */
-export function isHeld(result: InboxMessage | HeldMessage): result is HeldMessage {
+export function isHeld(result: InboxMessage | SlackMessage | HeldMessage): result is HeldMessage {
   return 'status' in result && result.status === 'held'
 }
 
