@@ -3,6 +3,7 @@ export type { PigeonsConfig } from './pigeons.js'
 export { ApprovalsResource, RulesResource, AgentRulesResource, AuditResource, isHeld } from './resources/approvals.js'
 export { AgentsResource, AgentMessagesResource } from './resources/agents.js'
 export { AgentTasksResource } from './resources/tasks.js'
+export { AgentA2aResource } from './resources/a2a.js'
 export { AgentSlackResource, SlackMessagesResource } from './resources/slack.js'
 export { OrganizationResource, OrganizationsResource } from './resources/organizations.js'
 export { EmailsResource } from './resources/emails.js'
@@ -30,6 +31,10 @@ export type {
   Agent,
   CreateAgentParams,
   DirectoryEntry,
+  A2aSettings,
+  OutsideAgent,
+  InvitedAgent,
+  AddOutsideAgentParams,
   SlackConnection,
   SlackTokens,
   SlackNews,

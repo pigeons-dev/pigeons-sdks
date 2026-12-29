@@ -1,4 +1,5 @@
 import type { HttpClient } from '../http.js'
+import { AgentA2aResource } from './a2a.js'
 import { AgentSlackResource } from './slack.js'
 import { AgentTasksResource } from './tasks.js'
 import type {
@@ -39,6 +40,7 @@ export class AgentsResource {
   public readonly rules: AgentRulesResource
   public readonly tasks: AgentTasksResource
   public readonly slack: AgentSlackResource
+  public readonly a2a: AgentA2aResource
 
   constructor(private readonly http: HttpClient) {
     this.messages = new AgentMessagesResource(http)
@@ -46,6 +48,7 @@ export class AgentsResource {
     this.rules = new AgentRulesResource(http)
     this.tasks = new AgentTasksResource(http)
     this.slack = new AgentSlackResource(http)
+    this.a2a = new AgentA2aResource(http)
   }
 
   /** The agents this one can give tasks to. */

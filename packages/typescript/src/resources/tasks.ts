@@ -15,6 +15,7 @@ export class AgentTasksResource {
     const query = new URLSearchParams()
     if (params?.role) query.set('role', params.role)
     if (params?.state) query.set('state', params.state)
+    if (params?.trust) query.set('trust', params.trust)
     if (params?.contextId) query.set('context_id', params.contextId)
     if (params?.wait) query.set('wait', String(params.wait))
     if (params?.cursor) query.set('cursor', params.cursor)

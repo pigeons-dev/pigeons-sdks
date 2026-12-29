@@ -767,6 +767,8 @@ export interface DirectoryEntry {
   handle: string
   name: string
   description: string | null
+  /** `external` for an agent on another server */
+  trust: 'internal' | 'external'
 }
 
 export interface TaskMessage {
@@ -791,7 +793,8 @@ export interface TaskSummary {
   to: { id: string; handle: string | null }
   state: TaskState
   summary: string
-  trust: 'internal'
+  /** `external` when the other agent is on another server or of another organization */
+  trust: 'internal' | 'external'
   createdAt: string
   updatedAt: string
 }
@@ -821,6 +824,7 @@ export interface ReplyToTaskParams {
 export interface ListTasksParams {
   role?: 'sent' | 'received'
   state?: TaskState
+  trust?: 'internal' | 'external'
   contextId?: string
   /** Seconds to wait until there is a task */
   wait?: number
@@ -912,4 +916,39 @@ export interface ListSlackMessagesParams {
   wait?: number
   cursor?: string
   limit?: number
+}
+
+// Agents on other servers
+
+export interface OutsideAgent {
+  id: string
+  /** What the agent calls it when it gives it a task */
+  name: string
+  description: string | null
+  /** It has a key to call the agent */
+  invited: boolean
+  /** Set when the agent can give it tasks */
+  cardUrl: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface InvitedAgent extends OutsideAgent {
+  /** Shown once */
+  key: string
+}
+
+export interface A2aSettings {
+  enabled: boolean
+  /** The public address of the agent, while it is enabled */
+  url: string | null
+  cardUrl: string | null
+  contacts: OutsideAgent[]
+}
+
+export interface AddOutsideAgentParams {
+  name: string
+  cardUrl: string
+  /** The key you got from the other side. Stored encrypted */
+  key?: string
 }
