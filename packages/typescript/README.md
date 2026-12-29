@@ -101,6 +101,33 @@ await asAtlas.agents.messages.list('me')
 
 A server with several organizations is managed with its platform key, through `pigeons.organizations`.
 
+## Approvals and contact rules
+
+With an agent key, the first message to someone new is held until a person approves it. `send` then returns a held message instead of a sent one:
+
+```typescript
+import { isHeld } from '@pigeons/pigeons-ts'
+
+const result = await asAtlas.agents.messages.send('me', { to: 'new@example.com', subject: 'Hello', text: 'Hi', reason: 'Asked for a quote' })
+if (isHeld(result)) {
+  const approval = await asAtlas.approvals.wait(result.approvalId)
+  console.log(approval.status) // approved, rejected, canceled or expired
+}
+```
+
+With an admin key, decide and set the rules:
+
+```typescript
+await pigeons.organization.update({ approverEmail: 'you@example.com' }) // gets an email with a link
+await pigeons.approvals.approve('apr_...', { allow: 'domain' })
+await pigeons.approvals.reject('apr_...', { reason: 'Not a customer', block: 'address' })
+await pigeons.agents.rules.create('atlas', { action: 'allow', match: 'partner.example' })
+await pigeons.rules.create({ action: 'block', match: 'spam.example' }) // every agent
+await pigeons.agents.update('atlas', { policy: { outbound: 'allow' } }) // no approvals
+```
+
+Inbound messages carry `trust` (`allowed`, `known`, `stranger` or `unverified`), `warnings` and `automatic`. A send over a limit throws a `RateLimitError` whose `code` says which one.
+
 ## Agent inboxes
 
 An inbox is an agent's mailbox, addressed by its own id. It is a real address that receives mail. Incoming messages are threaded, and `extractedText` holds only the new reply, without the quoted history. `authentication` holds what SES found when it checked the sender (`spf`, `dkim`, `dmarc`): treat a message whose `dmarc` is not `PASS` as possibly forged.
@@ -143,7 +170,7 @@ const event = webhook.verify(rawBody, request.headers)
 
 Pass the raw request body, not parsed JSON. Servers before 0.1.4 only send the older `X-Pigeons-Signature` header, the hex HMAC-SHA256 of the body, which has no timestamp. Webhook URLs must use https.
 
-`webhooks.create` returns the secret (`whsec_...`) once, or uses the one you pass. Events: `email.sent`, `email.delivered`, `email.bounced`, `email.complained`, `email.opened`, `email.failed`, `inbox.message.received`, `inbox.message.sent`, `contact.created`, `contact.updated`, `contact.unsubscribed`, `campaign.sent`, `campaign.completed` and `sequence.step.sent`.
+`webhooks.create` returns the secret (`whsec_...`) once, or uses the one you pass. Events: `email.sent`, `email.delivered`, `email.bounced`, `email.complained`, `email.opened`, `email.failed`, `inbox.message.received`, `inbox.message.sent`, `message.held`, `message.approved`, `message.rejected`, `message.canceled`, `message.expired`, `message.blocked`, `thread.limit_reached`, `contact.created`, `contact.updated`, `contact.unsubscribed`, `campaign.sent`, `campaign.completed` and `sequence.step.sent`.
 
 ## Contacts, campaigns and sequences
 
@@ -194,6 +221,10 @@ try {
 | `agents` | `create`, `get`, `me`, `list`, `update`, `delete` |
 | `agents.messages` | `send`, `get`, `list` |
 | `agents.threads` | `get`, `list`, `update` |
+| `agents.rules` | `list`, `create`, `delete` |
+| `approvals` | `list`, `get`, `wait`, `approve`, `reject`, `cancel` |
+| `rules` | `list`, `create`, `delete` |
+| `audit` | `list` |
 | `inboxes` | `create`, `get`, `list`, `update`, `delete`, `pause`, `resume`, `setCatchAll` |
 | `inboxes.messages` | `create`, `get`, `list` |
 | `inboxes.threads` | `get`, `list`, `update` |
@@ -202,7 +233,7 @@ try {
 | `campaigns` | `create`, `get`, `list`, `update`, `send`, `cancel`, `pause`, `resume` |
 | `sequences` | `create`, `get`, `list`, `update`, `activate`, `pause`, `enroll`, `enrollments` |
 | `topics` | `create`, `get`, `list`, `update`, `delete` |
-| `webhooks` | `create`, `get`, `list`, `update`, `delete` |
+| `webhooks` | `create`, `get`, `list`, `update`, `delete`, `deliveries`, `replay` |
 | `domains` | `add`, `list`, `verify`, `stats`, `delete` |
 | `apiKeys` | `create`, `list`, `revoke`, `self` |
 | `organization` | `get`, `update` |

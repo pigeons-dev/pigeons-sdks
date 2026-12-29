@@ -72,6 +72,30 @@ as_atlas.agents.messages.list("me")
 
 A server with several organizations is managed with its platform key, through `pigeons.organizations`.
 
+## Approvals and contact rules
+
+With an agent key, the first message to someone new is held until a person approves it. `send` then returns a held message instead of a sent one:
+
+```python
+result = as_atlas.agents.messages.send("me", {"to": "new@example.com", "subject": "Hello", "text": "Hi", "reason": "Asked for a quote"})
+if result.get("status") == "held":
+    approval = as_atlas.approvals.wait(result["approvalId"])
+    print(approval["status"])  # approved, rejected, canceled or expired
+```
+
+With an admin key, decide and set the rules:
+
+```python
+pigeons.organization.update({"approverEmail": "you@example.com"})  # gets an email with a link
+pigeons.approvals.approve("apr_...", {"allow": "domain"})
+pigeons.approvals.reject("apr_...", {"reason": "Not a customer", "block": "address"})
+pigeons.agents.rules.create("atlas", {"action": "allow", "match": "partner.example"})
+pigeons.rules.create({"action": "block", "match": "spam.example"})  # every agent
+pigeons.agents.update("atlas", {"policy": {"outbound": "allow"}})  # no approvals
+```
+
+Inbound messages carry `trust` (`allowed`, `known`, `stranger` or `unverified`), `warnings` and `automatic`. A send over a limit raises a `RateLimitError` whose `code` says which one.
+
 ## Agent inboxes
 
 An inbox is a real address that receives mail. Incoming messages are threaded, and `extractedText` holds only the new reply, without the quoted history. `authentication` holds what SES found when it checked the sender (`spf`, `dkim`, `dmarc`): treat a message whose `dmarc` is not `PASS` as possibly forged.
@@ -134,6 +158,10 @@ except ValidationError as err:
 | `agents` | `create`, `get`, `me`, `list`, `update`, `delete` |
 | `agents.messages` | `send`, `get`, `list` |
 | `agents.threads` | `get`, `list`, `update` |
+| `agents.rules` | `list`, `create`, `delete` |
+| `approvals` | `list`, `get`, `wait`, `approve`, `reject`, `cancel` |
+| `rules` | `list`, `create`, `delete` |
+| `audit` | `list` |
 | `inboxes` | `create`, `get`, `list`, `update`, `delete`, `pause`, `resume`, `set_catch_all` |
 | `inboxes.messages` | `create`, `get`, `list` |
 | `inboxes.threads` | `get`, `list`, `update` |
@@ -142,7 +170,7 @@ except ValidationError as err:
 | `campaigns` | `create`, `get`, `list`, `update`, `send`, `cancel`, `pause`, `resume` |
 | `sequences` | `create`, `get`, `list`, `update`, `activate`, `pause`, `enroll`, `enrollments` |
 | `topics` | `create`, `get`, `list`, `update`, `delete` |
-| `webhooks` | `create`, `get`, `list`, `update`, `delete` |
+| `webhooks` | `create`, `get`, `list`, `update`, `delete`, `deliveries`, `replay` |
 | `domains` | `add`, `list`, `verify`, `stats`, `delete` |
 | `api_keys` | `create`, `list`, `revoke`, `self` |
 | `organization` | `get`, `update` |
