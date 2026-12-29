@@ -46,6 +46,8 @@ class InboxMessages:
                 qs["direction"] = params["direction"]
             if "threadId" in params:
                 qs["thread_id"] = params["threadId"]
+            if params.get("blocked"):
+                qs["blocked"] = "true"
             _set_labels(qs, params.get("labels"))
         path = f"{self._base}/{inbox_id}/messages"
         if qs:

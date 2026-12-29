@@ -6,12 +6,14 @@ from .._http import HttpClient
 from .._types import (
     Agent,
     CreateAgentParams,
+    HeldMessage,
     InboxMessage,
     ListAgentsParams,
     PaginatedResponse,
     SendInboxMessageParams,
     UpdateAgentParams,
 )
+from .approvals import AgentRules
 from .inboxes import InboxMessages, InboxThreads, _set_labels
 
 
@@ -19,9 +21,13 @@ class AgentMessages(InboxMessages):
     def __init__(self, http: HttpClient) -> None:
         super().__init__(http, "/v1/agents")
 
-    def send(self, agent: str, params: SendInboxMessageParams) -> InboxMessage:
-        """Sends an email as the agent."""
-        return self.create(agent, params)
+    def send(self, agent: str, params: SendInboxMessageParams) -> InboxMessage | HeldMessage:
+        """Sends an email as the agent.
+
+        With the agent's own key, a message to someone new can be held until a person approves it. The result then
+        has `status` "held" and an `approvalId` for `approvals.wait`.
+        """
+        return self._http.post(f"/v1/agents/{agent}/messages", json=dict(params))
 
 
 class Agents:
@@ -31,6 +37,7 @@ class Agents:
         self._http = http
         self.messages = AgentMessages(http)
         self.threads = InboxThreads(http, "/v1/agents")
+        self.rules = AgentRules(http)
 
     def create(self, params: CreateAgentParams) -> Agent:
         return self._http.post("/v1/agents", json=dict(params))

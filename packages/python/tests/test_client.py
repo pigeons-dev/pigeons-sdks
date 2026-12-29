@@ -403,6 +403,7 @@ class TestInboxFilters:
 
 
 BASE = "http://localhost:3891"
+RULE = {"action": "allow", "match": "example.com"}
 MAIL = {"to": "user@example.com", "subject": "Hi", "text": "Hello"}
 
 REQUESTS = [
@@ -425,6 +426,17 @@ REQUESTS = [
     (lambda p: p.organizations.delete("org_1"), "DELETE", "/v1/organizations/org_1?confirm=org_1", None),
     (lambda p: p.organizations.create_api_key("org_1", "k"), "POST", "/v1/organizations/org_1/api-keys", {"name": "k"}),
     (lambda p: p.organizations.remove_domain("org_1", "example.com"), "DELETE", "/v1/organizations/org_1/domains/example.com", None),
+    (lambda p: p.approvals.list({"status": "pending"}), "GET", "/v1/approvals?status=pending", None),
+    (lambda p: p.approvals.approve("apr_1", {"allow": "domain"}), "POST", "/v1/approvals/apr_1/approve", {"allow": "domain"}),
+    (lambda p: p.approvals.reject("apr_1", {"reason": "No"}), "POST", "/v1/approvals/apr_1/reject", {"reason": "No"}),
+    (lambda p: p.approvals.cancel("apr_1"), "POST", "/v1/approvals/apr_1/cancel", None),
+    (lambda p: p.agents.rules.list("me"), "GET", "/v1/agents/me/rules", None),
+    (lambda p: p.agents.rules.create("atlas", RULE), "POST", "/v1/agents/atlas/rules", RULE),
+    (lambda p: p.agents.rules.delete("atlas", "rul_1"), "DELETE", "/v1/agents/atlas/rules/rul_1", None),
+    (lambda p: p.rules.create(RULE), "POST", "/v1/rules", RULE),
+    (lambda p: p.audit.list({"agent": "atlas"}), "GET", "/v1/audit?agent=atlas", None),
+    (lambda p: p.webhooks.deliveries("whk_1"), "GET", "/v1/webhooks/whk_1/deliveries", None),
+    (lambda p: p.webhooks.replay("whk_1", "wdl_1"), "POST", "/v1/webhooks/whk_1/deliveries/wdl_1/replay", None),
 ]
 
 
@@ -434,3 +446,16 @@ def test_agent_and_organization_requests(httpx_mock: HTTPXMock, call, method, pa
     httpx_mock.add_response(method=method, url=BASE + path, json={"ok": True}, **expected)
     with Pigeons(base_url=BASE, api_key="pgn_test") as p:
         assert call(p) == {"ok": True}
+
+
+def test_wait_returns_the_decision(httpx_mock: HTTPXMock):
+    for status in ("pending", "approved"):
+        httpx_mock.add_response(url=f"{BASE}/v1/approvals/apr_1?wait=25", json={"status": status})
+    with Pigeons(base_url=BASE, api_key="pgn_test") as p:
+        assert p.approvals.wait("apr_1")["status"] == "approved"
+
+
+def test_wait_stops_when_the_time_is_up(httpx_mock: HTTPXMock):
+    httpx_mock.add_response(url=f"{BASE}/v1/approvals/apr_1?wait=0", json={"status": "pending"})
+    with Pigeons(base_url=BASE, api_key="pgn_test") as p:
+        assert p.approvals.wait("apr_1", timeout=0)["status"] == "pending"

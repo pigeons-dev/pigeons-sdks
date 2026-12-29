@@ -142,6 +142,8 @@ class Organization(TypedDict):
     status: Literal["active", "suspended"]
     defaultDomain: str | None
     fromEmail: str | None
+    approverEmail: str | None
+    aiNotice: str | None
     metadata: dict[str, Any] | None
     createdAt: str
     updatedAt: str
@@ -166,6 +168,8 @@ class UpdateOrganizationParams(TypedDict):
 class UpdateOrganizationSettingsParams(TypedDict):
     defaultDomain: NotRequired[str | None]
     fromEmail: NotRequired[str | None]
+    approverEmail: NotRequired[str | None]
+    aiNotice: NotRequired[str | None]
 
 
 class ListOrganizationsParams(TypedDict):
@@ -175,6 +179,17 @@ class ListOrganizationsParams(TypedDict):
 
 
 # --- Agents ---
+
+
+class AgentPolicy(TypedDict):
+    inbound: NotRequired[Literal["allow", "rules_only"]]
+    outbound: NotRequired[Literal["allow", "approve_new", "rules_only"]]
+
+
+class AgentLimits(TypedDict):
+    perRecipientPerHour: NotRequired[int]
+    newRecipientsPerDay: NotRequired[int]
+    turnsPerThreadPerHour: NotRequired[int]
 
 
 class AgentMailbox(TypedDict):
@@ -191,6 +206,8 @@ class Agent(TypedDict):
     labels: list[str]
     metadata: dict[str, Any] | None
     status: Literal["active", "paused"]
+    policy: AgentPolicy
+    limits: AgentLimits
     email: AgentMailbox | None
     createdAt: str
     updatedAt: str
@@ -204,6 +221,8 @@ class CreateAgentParams(TypedDict):
     description: NotRequired[str]
     labels: NotRequired[list[str]]
     metadata: NotRequired[dict[str, Any]]
+    policy: NotRequired[AgentPolicy]
+    limits: NotRequired[AgentLimits]
 
 
 class UpdateAgentParams(TypedDict):
@@ -213,6 +232,8 @@ class UpdateAgentParams(TypedDict):
     labels: NotRequired[list[str]]
     metadata: NotRequired[dict[str, Any]]
     status: NotRequired[Literal["active", "paused"]]
+    policy: NotRequired[AgentPolicy]
+    limits: NotRequired[AgentLimits | None]
     # Gives a mailbox to an agent that has none
     email: NotRequired[str]
 
@@ -388,7 +409,101 @@ class InboxMessage(TypedDict):
     attachments: NotRequired[list[InboxMessageAttachment]]
     sesMessageId: NotRequired[str]
     authentication: NotRequired[MessageAuthentication]
+    # How far an inbound sender can be trusted
+    trust: NotRequired[Literal["allowed", "known", "stranger", "unverified"] | None]
+    # Such as "hidden_text", "invisible_characters", "reply_to_differs" and "sender_check_failed"
+    warnings: NotRequired[list[str]]
+    # Sent by a program, such as an out-of-office reply. Do not answer it
+    automatic: NotRequired[bool]
+    # Stopped by a contact rule. Only admin keys see these
+    blocked: NotRequired[bool]
     createdAt: str
+
+
+class HeldMessage(TypedDict):
+    """What sending returns when a person has to approve the message first."""
+
+    status: Literal["held"]
+    approvalId: str
+    message: str
+    expiresAt: str
+
+
+# --- Approvals, contact rules and the audit log ---
+
+
+class Approval(TypedDict):
+    id: str
+    agentId: str
+    inboxId: str
+    status: Literal["pending", "approved", "rejected", "expired", "canceled"]
+    why: Literal["new_recipient", "sender_check_failed"]
+    recipients: list[str]
+    reason: str | None
+    message: dict[str, Any]
+    expiresAt: str
+    decidedAt: str | None
+    decidedBy: str | None
+    decisionReason: str | None
+    messageId: str | None
+    createdAt: str
+    updatedAt: str
+
+
+class ApproveParams(TypedDict):
+    # Never ask about this address, or its whole domain, again
+    allow: NotRequired[Literal["address", "domain"]]
+    # Changes to make before sending
+    subject: NotRequired[str]
+    text: NotRequired[str]
+    html: NotRequired[str]
+
+
+class RejectParams(TypedDict):
+    reason: NotRequired[str]
+    block: NotRequired[Literal["address", "domain"]]
+
+
+class ListApprovalsParams(TypedDict):
+    cursor: NotRequired[str]
+    limit: NotRequired[int]
+    status: NotRequired[Literal["pending", "approved", "rejected", "expired", "canceled"]]
+    agent: NotRequired[str]
+
+
+class ContactRule(TypedDict):
+    id: str
+    agentId: str | None
+    channel: Literal["email"]
+    direction: Literal["inbound", "outbound", "both"]
+    action: Literal["allow", "block"]
+    matchType: Literal["address", "domain"]
+    match: str
+    createdAt: str
+    updatedAt: str
+
+
+class CreateContactRuleParams(TypedDict):
+    action: Literal["allow", "block"]
+    match: str
+    direction: NotRequired[Literal["inbound", "outbound", "both"]]
+
+
+class AuditEntry(TypedDict):
+    id: str
+    actor: str
+    action: str
+    agentId: str | None
+    target: str | None
+    detail: dict[str, Any] | None
+    createdAt: str
+
+
+class ListAuditParams(TypedDict):
+    cursor: NotRequired[str]
+    limit: NotRequired[int]
+    agent: NotRequired[str]
+    action: NotRequired[str]
 
 
 class SendInboxMessageParams(TypedDict):
@@ -398,6 +513,10 @@ class SendInboxMessageParams(TypedDict):
     text: NotRequired[str]
     inReplyTo: NotRequired[str]
     labels: NotRequired[list[str]]
+    cc: NotRequired[list[str]]
+    # Shown to the person who approves the message, if it has to be approved
+    reason: NotRequired[str]
+    expiresInHours: NotRequired[float]
 
 
 class ListInboxMessagesParams(TypedDict):
@@ -406,6 +525,8 @@ class ListInboxMessagesParams(TypedDict):
     direction: NotRequired[str]
     threadId: NotRequired[str]
     labels: NotRequired[list[str]]
+    # List mail stopped by a contact rule instead. Admin keys only
+    blocked: NotRequired[bool]
 
 
 class Thread(TypedDict):
@@ -437,6 +558,7 @@ class ListThreadsParams(TypedDict):
 
 class Webhook(TypedDict):
     id: str
+    agentId: NotRequired[str | None]
     url: str
     events: list[str]
     secret: NotRequired[str]
@@ -451,6 +573,20 @@ class CreateWebhookParams(TypedDict):
     url: str
     events: list[str]
     secret: NotRequired[str]
+    # Only hear about this agent (handle or id)
+    agent: NotRequired[str]
+
+
+class WebhookDelivery(TypedDict):
+    id: str
+    webhookId: str
+    eventType: str
+    payload: dict[str, Any]
+    responseStatus: int | None
+    responseBody: str | None
+    attempts: int
+    nextRetryAt: str | None
+    createdAt: str
 
 
 class UpdateWebhookParams(TypedDict):

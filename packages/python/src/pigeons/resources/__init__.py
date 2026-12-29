@@ -1,4 +1,5 @@
 from .agents import Agents, AgentMessages
+from .approvals import AgentRules, Approvals, Audit, Rules
 from .emails import Emails
 from .domains import Domains
 from .api_keys import ApiKeys
@@ -15,6 +16,10 @@ from .organizations import Organizations, OwnOrganization
 __all__ = [
     "Agents",
     "AgentMessages",
+    "AgentRules",
+    "Approvals",
+    "Audit",
+    "Rules",
     "Emails",
     "Domains",
     "ApiKeys",
