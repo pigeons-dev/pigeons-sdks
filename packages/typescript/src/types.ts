@@ -468,6 +468,8 @@ export interface InboxMessage {
   failedRecipients?: string[] | null
   /** Sent by a program, such as an out-of-office reply. Do not answer it */
   automatic?: boolean
+  /** When an agent took a received message to deal with it, or answered it. `null` while it is new */
+  takenAt?: string | null
   /** Stopped by a contact rule, or held by screening. Only admin keys see these */
   blocked?: boolean
   /** Set for mail that screening kept from the agent: `pending` until an operator releases or drops it */
@@ -624,6 +626,14 @@ export interface ListInboxMessagesParams {
   blocked?: boolean
   /** List mail that screening holds and nobody has decided on yet. Admin keys only */
   held?: boolean
+  /** Only received mail that no agent has taken or answered yet */
+  new?: boolean
+  /** Only mail with one of these trust labels, such as `['allowed', 'known']` */
+  trust?: Array<'allowed' | 'known' | 'stranger' | 'unverified'>
+  /** `false` leaves out what a program sent: out-of-office replies, bounces, mailing lists */
+  automatic?: boolean
+  /** Seconds to wait for something to list, 25 at most. The answer comes as soon as there is mail */
+  wait?: number
 }
 
 export interface Thread {

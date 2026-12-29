@@ -544,6 +544,8 @@ class InboxMessage(TypedDict):
     failedRecipients: NotRequired[list[str] | None]
     # Sent by a program, such as an out-of-office reply. Do not answer it
     automatic: NotRequired[bool]
+    # When an agent took a received message to deal with it, or answered it. None while it is new
+    takenAt: NotRequired[str | None]
     # Stopped by a contact rule. Only admin keys see these
     blocked: NotRequired[bool]
     # Set for mail that screening kept from the agent: "pending" until an operator releases or drops it
@@ -666,6 +668,14 @@ class ListInboxMessagesParams(TypedDict):
     blocked: NotRequired[bool]
     # List mail that screening holds and nobody has decided on yet. Admin keys only
     held: NotRequired[bool]
+    # Only received mail that no agent has taken or answered yet
+    new: NotRequired[bool]
+    # Only mail with one of these trust labels, such as ["allowed", "known"]
+    trust: NotRequired[list[str]]
+    # False leaves out what a program sent: out-of-office replies, bounces, mailing lists
+    automatic: NotRequired[bool]
+    # Seconds to wait for something to list, 25 at most. The answer comes as soon as there is mail
+    wait: NotRequired[int]
 
 
 class Thread(TypedDict):

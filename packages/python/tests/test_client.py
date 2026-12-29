@@ -425,6 +425,8 @@ REQUESTS = [
     (lambda p: p.inboxes.messages.drop("inb_1", "imsg_1"), "POST", "/v1/inboxes/inb_1/messages/imsg_1/drop", {}),
     (lambda p: p.api_keys.create({"name": "watch", "agent": "atlas", "readOnly": True}), "POST", "/v1/api-keys", {"name": "watch", "agent": "atlas", "readOnly": True}),
     (lambda p: p.agents.messages.delete("atlas", "imsg_1"), "DELETE", "/v1/agents/atlas/messages/imsg_1", None),
+    (lambda p: p.agents.messages.list("me", {"new": True, "trust": ["allowed", "known"], "automatic": False, "wait": 60}), "GET", "/v1/agents/me/messages?new=true&trust=allowed%2Cknown&automatic=false&wait=25", None),
+    (lambda p: p.agents.messages.take("me", "imsg_1"), "POST", "/v1/agents/me/messages/imsg_1/take", {}),
     (lambda p: p.inboxes.threads.delete("inb_1", "thr_1"), "DELETE", "/v1/inboxes/inb_1/threads/thr_1", None),
     (lambda p: p.organization.export(), "GET", "/v1/organization/export", None),
     (lambda p: p.organization.erase("a@b.example"), "POST", "/v1/organization/erase", {"address": "a@b.example", "keepContactable": False}),

@@ -38,6 +38,10 @@ export class InboxMessagesResource {
     if (params?.threadId) searchParams.set('thread_id', params.threadId)
     if (params?.blocked) searchParams.set('blocked', 'true')
     if (params?.held) searchParams.set('held', 'true')
+    if (params?.new) searchParams.set('new', 'true')
+    if (params?.trust?.length) searchParams.set('trust', params.trust.join(','))
+    if (params?.automatic !== undefined) searchParams.set('automatic', String(params.automatic))
+    if (params?.wait) searchParams.set('wait', String(Math.min(params.wait, 25)))
     setLabels(searchParams, params?.labels)
 
     const query = searchParams.toString()
@@ -53,6 +57,15 @@ export class InboxMessagesResource {
 
   async create(inboxId: string, params: SendInboxMessageParams): Promise<InboxMessage> {
     return this.http.post<InboxMessage>(`${this.base}${path`/${inboxId}/messages`}`, encodeAttachments(params))
+  }
+
+  /**
+   * Takes a received message to deal with it. Of several copies of an agent that wait for mail with
+   * `list(..., { new: true, wait: 25 })`, only one succeeds: the others get a conflict with the code `message_taken`.
+   * Answering a message takes it as well.
+   */
+  async take(inboxId: string, messageId: string): Promise<InboxMessage> {
+    return this.http.post<InboxMessage>(`${this.base}${path`/${inboxId}/messages/${messageId}/take`}`, {})
   }
 
   /**

@@ -51,6 +51,14 @@ class InboxMessages:
                 qs["blocked"] = "true"
             if params.get("held"):
                 qs["held"] = "true"
+            if params.get("new"):
+                qs["new"] = "true"
+            if params.get("trust"):
+                qs["trust"] = ",".join(params["trust"])
+            if "automatic" in params:
+                qs["automatic"] = "true" if params["automatic"] else "false"
+            if params.get("wait"):
+                qs["wait"] = str(min(params["wait"], 25))
             _set_labels(qs, params.get("labels"))
         path = self._base + route("/{}/messages", inbox_id)
         if qs:
@@ -62,6 +70,14 @@ class InboxMessages:
 
     def create(self, inbox_id: str, params: SendInboxMessageParams) -> InboxMessage:
         return self._http.post(self._base + route("/{}/messages", inbox_id), json=with_files(params))
+
+    def take(self, inbox_id: str, message_id: str) -> InboxMessage:
+        """Takes a received message to deal with it.
+
+        Of several copies of an agent that wait for mail with list(..., {"new": True, "wait": 25}), only one
+        succeeds: the others get a conflict with the code message_taken. Answering a message takes it as well.
+        """
+        return self._http.post(self._base + route("/{}/messages/{}/take", inbox_id, message_id), json={})
 
     def attachment(self, inbox_id: str, message_id: str, attachment_id: str) -> AttachmentFile:
         """A file of a message, by the id the message lists it under.
