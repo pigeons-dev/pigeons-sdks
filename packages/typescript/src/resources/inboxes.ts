@@ -36,6 +36,7 @@ export class InboxMessagesResource {
     if (params?.direction) searchParams.set('direction', params.direction)
     if (params?.threadId) searchParams.set('thread_id', params.threadId)
     if (params?.blocked) searchParams.set('blocked', 'true')
+    if (params?.held) searchParams.set('held', 'true')
     setLabels(searchParams, params?.labels)
 
     const query = searchParams.toString()
@@ -51,6 +52,16 @@ export class InboxMessagesResource {
 
   async create(inboxId: string, params: SendInboxMessageParams): Promise<InboxMessage> {
     return this.http.post<InboxMessage>(`${this.base}${path`/${inboxId}/messages`}`, params)
+  }
+
+  /** Gives mail that screening held to the agent, as if it had just arrived. Admin keys only. */
+  async release(inboxId: string, messageId: string): Promise<InboxMessage> {
+    return this.http.post<InboxMessage>(`${this.base}${path`/${inboxId}/messages/${messageId}/release`}`, {})
+  }
+
+  /** Decides that the agent never sees a held message. It stays readable with an admin key. */
+  async drop(inboxId: string, messageId: string): Promise<InboxMessage> {
+    return this.http.post<InboxMessage>(`${this.base}${path`/${inboxId}/messages/${messageId}/drop`}`, {})
   }
 }
 

@@ -48,6 +48,8 @@ class InboxMessages:
                 qs["thread_id"] = params["threadId"]
             if params.get("blocked"):
                 qs["blocked"] = "true"
+            if params.get("held"):
+                qs["held"] = "true"
             _set_labels(qs, params.get("labels"))
         path = self._base + route("/{}/messages", inbox_id)
         if qs:
@@ -59,6 +61,14 @@ class InboxMessages:
 
     def create(self, inbox_id: str, params: SendInboxMessageParams) -> InboxMessage:
         return self._http.post(self._base + route("/{}/messages", inbox_id), json=dict(params))
+
+    def release(self, inbox_id: str, message_id: str) -> InboxMessage:
+        """Gives mail that screening held to the agent, as if it had just arrived. Admin keys only."""
+        return self._http.post(self._base + route("/{}/messages/{}/release", inbox_id, message_id), json={})
+
+    def drop(self, inbox_id: str, message_id: str) -> InboxMessage:
+        """Decides that the agent never sees a held message. It stays readable with an admin key."""
+        return self._http.post(self._base + route("/{}/messages/{}/drop", inbox_id, message_id), json={})
 
 
 class InboxThreads:

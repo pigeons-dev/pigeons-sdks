@@ -81,6 +81,8 @@ export interface ApiKey {
   kind?: 'admin' | 'agent'
   agentId?: string | null
   scopes?: string[]
+  /** The key reads, and changes nothing */
+  readOnly?: boolean
   expiresAt?: string
   lastUsedAt?: string
   createdAt: string
@@ -92,6 +94,8 @@ export interface CreateApiKeyParams {
   expiresAt?: string
   /** Makes a key that acts as this agent (handle or id) and can do nothing else. Takes no scopes */
   agent?: string
+  /** Makes a key that reads and changes nothing: every request other than GET answers 403 with `read_only_key` */
+  readOnly?: boolean
 }
 
 export type ApiKeySelf =
@@ -197,9 +201,14 @@ export interface ListOrganizationsParams {
 /** What happens when no contact rule matches. */
 export interface AgentPolicy {
   /** `allow` everyone, labelled by trust, or `rules_only` */
-  inbound?: 'allow' | 'rules_only'
+  inbound?: 'allow' | 'verified_only' | 'rules_only'
   /** For the agent's own key: `allow` everyone, `approve_new` holds the first message to someone new, or `rules_only` */
   outbound?: 'allow' | 'approve_new' | 'rules_only'
+  /**
+   * Mail that looks like an attempt to steer the agent: `label` marks it in `warnings`, `hold` keeps it from the agent
+   * until an operator releases it
+   */
+  screening?: 'label' | 'hold'
 }
 
 /** Limits on what the agent sends with its own key. */
@@ -420,7 +429,7 @@ export interface InboxMessage {
    * the agent has written to, `stranger` is anyone else, and `unverified` could not be confirmed as the sender.
    */
   trust?: 'allowed' | 'known' | 'stranger' | 'unverified' | null
-  /** Such as `hidden_text`, `invisible_characters`, `reply_to_differs`, `sender_check_failed` and `truncated` (only the first megabyte of the text or the HTML is kept) */
+  /** Such as `hidden_text`, `invisible_characters`, `reply_to_differs`, `sender_check_failed`, `instructions` (text that addresses an AI), `mixed_alphabets`, `parts_differ`, `lookalike_sender` and `truncated` */
   warnings?: string[]
   /** What became of a message that was sent: `delivered`, `bounced` or `complained`. Empty until SES reports it */
   deliveryStatus?: 'delivered' | 'bounced' | 'complained' | null
@@ -429,8 +438,13 @@ export interface InboxMessage {
   failedRecipients?: string[] | null
   /** Sent by a program, such as an out-of-office reply. Do not answer it */
   automatic?: boolean
-  /** Stopped by a contact rule. Only admin keys see these */
+  /** Stopped by a contact rule, or held by screening. Only admin keys see these */
   blocked?: boolean
+  /** Set for mail that screening kept from the agent: `pending` until an operator releases or drops it */
+  review?: 'pending' | 'released' | 'dropped' | null
+  reviewedAt?: string | null
+  /** The address the sending server gave. It can differ from `from`, which is what the message says about itself */
+  envelopeFrom?: string | null
   createdAt: string
 }
 
@@ -554,6 +568,8 @@ export interface ListInboxMessagesParams {
   labels?: string[]
   /** List mail stopped by a contact rule instead. Admin keys only */
   blocked?: boolean
+  /** List mail that screening holds and nobody has decided on yet. Admin keys only */
+  held?: boolean
 }
 
 export interface Thread {

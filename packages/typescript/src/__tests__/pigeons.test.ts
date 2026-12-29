@@ -124,6 +124,10 @@ describe('suppressions and sending', () => {
     ['resume one', () => pigeons.organizations.resumeSending('org_1'), 'POST /v1/organizations/org_1/sending/resume', {}],
     ['limit of one', () => pigeons.organizations.update('org_1', { dailyRecipientLimit: null }), 'PATCH /v1/organizations/org_1', { dailyRecipientLimit: null }],
     ['a new webhook secret', () => pigeons.webhooks.rotateSecret('whk_1'), 'POST /v1/webhooks/whk_1/rotate-secret', {}],
+    ['held mail', () => pigeons.agents.messages.list('atlas', { held: true }), 'GET /v1/agents/atlas/messages?held=true'],
+    ['release held mail', () => pigeons.agents.messages.release('atlas', 'imsg_1'), 'POST /v1/agents/atlas/messages/imsg_1/release', {}],
+    ['drop held mail', () => pigeons.inboxes.messages.drop('inb_1', 'imsg_1'), 'POST /v1/inboxes/inb_1/messages/imsg_1/drop', {}],
+    ['a key that only reads', () => pigeons.apiKeys.create({ name: 'watch', agent: 'atlas', readOnly: true }), 'POST /v1/api-keys', { name: 'watch', agent: 'atlas', readOnly: true }],
   ])('%s', async (_what, call, request, body) => {
     let seen: unknown[] = []
     const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {

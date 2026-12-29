@@ -109,6 +109,8 @@ class ApiKey(TypedDict):
     kind: NotRequired[Literal["admin", "agent"]]
     agentId: NotRequired[str | None]
     scopes: NotRequired[list[str]]
+    # The key reads, and changes nothing
+    readOnly: NotRequired[bool]
     expiresAt: NotRequired[str]
     lastUsedAt: NotRequired[str]
     createdAt: str
@@ -119,6 +121,8 @@ class CreateApiKeyParams(TypedDict):
     scopes: NotRequired[list[str]]
     expiresAt: NotRequired[str]
     agent: NotRequired[str]
+    # Makes a key that reads and changes nothing: every request other than GET answers 403 with read_only_key
+    readOnly: NotRequired[bool]
 
 
 class ApiKeySelf(TypedDict):
@@ -241,8 +245,11 @@ class ListOrganizationsParams(TypedDict):
 
 
 class AgentPolicy(TypedDict):
-    inbound: NotRequired[Literal["allow", "rules_only"]]
+    inbound: NotRequired[Literal["allow", "verified_only", "rules_only"]]
     outbound: NotRequired[Literal["allow", "approve_new", "rules_only"]]
+    # Mail that looks like an attempt to steer the agent: "label" marks it in warnings, "hold" keeps it from the agent
+    # until an operator releases it
+    screening: NotRequired[Literal["label", "hold"]]
 
 
 class AgentLimits(TypedDict):
@@ -490,6 +497,11 @@ class InboxMessage(TypedDict):
     automatic: NotRequired[bool]
     # Stopped by a contact rule. Only admin keys see these
     blocked: NotRequired[bool]
+    # Set for mail that screening kept from the agent: "pending" until an operator releases or drops it
+    review: NotRequired[Literal["pending", "released", "dropped"] | None]
+    reviewedAt: NotRequired[str | None]
+    # The address the sending server gave. It can differ from `from`, which is what the message says about itself
+    envelopeFrom: NotRequired[str | None]
     createdAt: str
 
 
@@ -602,6 +614,8 @@ class ListInboxMessagesParams(TypedDict):
     labels: NotRequired[list[str]]
     # List mail stopped by a contact rule instead. Admin keys only
     blocked: NotRequired[bool]
+    # List mail that screening holds and nobody has decided on yet. Admin keys only
+    held: NotRequired[bool]
 
 
 class Thread(TypedDict):
