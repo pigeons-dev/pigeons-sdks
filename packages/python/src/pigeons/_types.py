@@ -190,6 +190,9 @@ class AgentLimits(TypedDict):
     perRecipientPerHour: NotRequired[int]
     newRecipientsPerDay: NotRequired[int]
     turnsPerThreadPerHour: NotRequired[int]
+    messagesPerTask: NotRequired[int]
+    tasksPerAgentPerHour: NotRequired[int]
+    tasksPerHour: NotRequired[int]
 
 
 class AgentMailbox(TypedDict):
@@ -821,3 +824,83 @@ class GlobalStats(TypedDict):
     last7d: PeriodStats
     last30d: PeriodStats
     topDomains: list[TopDomain]
+
+
+# --- Tasks between agents ---
+
+
+class DirectoryEntry(TypedDict):
+    handle: str
+    name: str
+    description: str | None
+
+
+class TaskParty(TypedDict):
+    id: str
+    # None once the agent is deleted
+    handle: str | None
+
+
+class TaskMessage(TypedDict):
+    id: str
+    # "sender" gave the task, "receiver" does it
+    role: str
+    messageId: str | None
+    text: str | None
+    data: dict[str, Any] | None
+    # The state this message moved the task to
+    state: str | None
+    createdAt: str
+
+
+# "from" is a Python keyword, so this type is written as a call
+TaskSummary = TypedDict(
+    "TaskSummary",
+    {
+        "id": str,
+        "organizationId": str,
+        "contextId": str,
+        "from": TaskParty,
+        "to": TaskParty,
+        # submitted, working, input_required, completed, failed, rejected or canceled
+        "state": str,
+        "summary": str,
+        "trust": str,
+        "createdAt": str,
+        "updatedAt": str,
+    },
+)
+
+
+class Task(TaskSummary):
+    messages: list[TaskMessage]
+
+
+class CreateTaskParams(TypedDict):
+    # Handle or id of the agent that should do it
+    to: str
+    text: NotRequired[str]
+    data: NotRequired[dict[str, Any]]
+    # Continues an earlier task
+    contextId: NotRequired[str]
+    # Your own id for the message, which makes sending it again safe
+    messageId: NotRequired[str]
+
+
+class ReplyToTaskParams(TypedDict):
+    text: NotRequired[str]
+    data: NotRequired[dict[str, Any]]
+    # working, input_required, completed, failed or rejected
+    state: NotRequired[str]
+    messageId: NotRequired[str]
+
+
+class ListTasksParams(TypedDict):
+    # "sent" or "received"
+    role: NotRequired[str]
+    state: NotRequired[str]
+    contextId: NotRequired[str]
+    # Seconds to wait until there is a task
+    wait: NotRequired[int]
+    cursor: NotRequired[str]
+    limit: NotRequired[int]

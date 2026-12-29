@@ -15,6 +15,7 @@ from .._types import (
 )
 from .approvals import AgentRules
 from .inboxes import InboxMessages, InboxThreads, _set_labels
+from .tasks import AgentTasks
 
 
 class AgentMessages(InboxMessages):
@@ -38,6 +39,11 @@ class Agents:
         self.messages = AgentMessages(http)
         self.threads = InboxThreads(http, "/v1/agents")
         self.rules = AgentRules(http)
+        self.tasks = AgentTasks(http)
+
+    def directory(self, agent: str) -> dict:
+        """The agents this one can give tasks to, under "data"."""
+        return self._http.get(f"/v1/agents/{agent}/directory")
 
     def create(self, params: CreateAgentParams) -> Agent:
         return self._http.post("/v1/agents", json=dict(params))

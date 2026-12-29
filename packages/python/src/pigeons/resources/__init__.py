@@ -1,4 +1,5 @@
 from .agents import Agents, AgentMessages
+from .tasks import AgentTasks
 from .approvals import AgentRules, Approvals, Audit, Rules
 from .emails import Emails
 from .domains import Domains
@@ -17,6 +18,7 @@ __all__ = [
     "Agents",
     "AgentMessages",
     "AgentRules",
+    "AgentTasks",
     "Approvals",
     "Audit",
     "Rules",
