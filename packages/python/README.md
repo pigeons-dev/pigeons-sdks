@@ -49,6 +49,29 @@ With a template, by slug or id, and its data:
 pigeons.emails.send({"to": "user@example.com", "templateId": "welcome", "data": {"name": "Alice"}})
 ```
 
+## Agents
+
+An agent has a handle and a mailbox of its own. Agents need a Pigeons server of version 0.2.0 or later.
+
+```python
+pigeons.agents.create({"handle": "atlas", "email": "atlas@example.com"})
+pigeons.agents.messages.send("atlas", {"to": "user@example.com", "subject": "Hello", "text": "Hi"})
+messages = pigeons.agents.messages.list("atlas", {"direction": "inbound"})["data"]
+```
+
+`agents.threads` has the agent's conversations. Name an agent by its handle or its id, and find agents by label with `agents.list({"label": "support"})`.
+
+Give the program that runs an agent a key that can only act as that agent. With it, `"me"` is the agent:
+
+```python
+key = pigeons.api_keys.create({"name": "atlas runtime", "agent": "atlas"})["key"]
+
+as_atlas = Pigeons(base_url="https://pigeons.example.com", api_key=key)
+as_atlas.agents.messages.list("me")
+```
+
+A server with several organizations is managed with its platform key, through `pigeons.organizations`.
+
 ## Agent inboxes
 
 An inbox is a real address that receives mail. Incoming messages are threaded, and `extractedText` holds only the new reply, without the quoted history. `authentication` holds what SES found when it checked the sender (`spf`, `dkim`, `dmarc`): treat a message whose `dmarc` is not `PASS` as possibly forged.
@@ -108,6 +131,9 @@ except ValidationError as err:
 | Resource | Methods |
 |---|---|
 | `emails` | `send`, `batch`, `get`, `list`, `cancel` |
+| `agents` | `create`, `get`, `me`, `list`, `update`, `delete` |
+| `agents.messages` | `send`, `get`, `list` |
+| `agents.threads` | `get`, `list`, `update` |
 | `inboxes` | `create`, `get`, `list`, `update`, `delete`, `pause`, `resume`, `set_catch_all` |
 | `inboxes.messages` | `create`, `get`, `list` |
 | `inboxes.threads` | `get`, `list`, `update` |
@@ -118,7 +144,9 @@ except ValidationError as err:
 | `topics` | `create`, `get`, `list`, `update`, `delete` |
 | `webhooks` | `create`, `get`, `list`, `update`, `delete` |
 | `domains` | `add`, `list`, `verify`, `stats`, `delete` |
-| `api_keys` | `create`, `list`, `revoke` |
+| `api_keys` | `create`, `list`, `revoke`, `self` |
+| `organization` | `get`, `update` |
+| `organizations` | `create`, `get`, `list`, `update`, `delete`, `create_api_key`, `remove_domain` |
 | `stats` | `get` |
 
 The full API reference is in the [docs](https://pigeons.dev/docs). The [TypeScript SDK](https://www.npmjs.com/package/@pigeons/pigeons-ts) has the same resources.

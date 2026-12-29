@@ -1,3 +1,4 @@
+from .agents import Agents, AgentMessages
 from .emails import Emails
 from .domains import Domains
 from .api_keys import ApiKeys
@@ -9,8 +10,11 @@ from .campaigns import Campaigns
 from .sequences import Sequences
 from .topics import Topics
 from .stats import Stats
+from .organizations import Organizations, OwnOrganization
 
 __all__ = [
+    "Agents",
+    "AgentMessages",
     "Emails",
     "Domains",
     "ApiKeys",
@@ -24,4 +28,6 @@ __all__ = [
     "Sequences",
     "Topics",
     "Stats",
+    "Organizations",
+    "OwnOrganization",
 ]

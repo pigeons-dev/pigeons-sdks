@@ -106,6 +106,8 @@ class ApiKey(TypedDict):
     name: str
     prefix: str
     key: NotRequired[str]
+    kind: NotRequired[Literal["admin", "agent"]]
+    agentId: NotRequired[str | None]
     scopes: NotRequired[list[str]]
     expiresAt: NotRequired[str]
     lastUsedAt: NotRequired[str]
@@ -116,6 +118,111 @@ class CreateApiKeyParams(TypedDict):
     name: str
     scopes: NotRequired[list[str]]
     expiresAt: NotRequired[str]
+    agent: NotRequired[str]
+
+
+class ApiKeySelf(TypedDict):
+    kind: Literal["platform", "admin", "agent"]
+    id: NotRequired[str]
+    name: NotRequired[str]
+    prefix: NotRequired[str]
+    organizationId: NotRequired[str]
+    agentId: NotRequired[str | None]
+    scopes: NotRequired[list[str] | None]
+    expiresAt: NotRequired[str | None]
+
+
+# --- Organizations ---
+
+
+class Organization(TypedDict):
+    id: str
+    name: str
+    externalId: str | None
+    status: Literal["active", "suspended"]
+    defaultDomain: str | None
+    fromEmail: str | None
+    metadata: dict[str, Any] | None
+    createdAt: str
+    updatedAt: str
+
+
+class CreatedOrganization(Organization):
+    apiKey: str
+
+
+class CreateOrganizationParams(TypedDict):
+    name: str
+    externalId: NotRequired[str]
+    metadata: NotRequired[dict[str, Any]]
+
+
+class UpdateOrganizationParams(TypedDict):
+    name: NotRequired[str]
+    status: NotRequired[Literal["active", "suspended"]]
+    metadata: NotRequired[dict[str, Any]]
+
+
+class UpdateOrganizationSettingsParams(TypedDict):
+    defaultDomain: NotRequired[str | None]
+    fromEmail: NotRequired[str | None]
+
+
+class ListOrganizationsParams(TypedDict):
+    cursor: NotRequired[str]
+    limit: NotRequired[int]
+    externalId: NotRequired[str]
+
+
+# --- Agents ---
+
+
+class AgentMailbox(TypedDict):
+    address: str
+    inboxId: str
+
+
+class Agent(TypedDict):
+    id: str
+    organizationId: str
+    handle: str
+    name: str
+    description: str | None
+    labels: list[str]
+    metadata: dict[str, Any] | None
+    status: Literal["active", "paused"]
+    email: AgentMailbox | None
+    createdAt: str
+    updatedAt: str
+
+
+class CreateAgentParams(TypedDict):
+    handle: str
+    # An address, None for no mailbox, or left out to use the organization's default domain
+    email: NotRequired[str | None]
+    name: NotRequired[str]
+    description: NotRequired[str]
+    labels: NotRequired[list[str]]
+    metadata: NotRequired[dict[str, Any]]
+
+
+class UpdateAgentParams(TypedDict):
+    handle: NotRequired[str]
+    name: NotRequired[str]
+    description: NotRequired[str | None]
+    labels: NotRequired[list[str]]
+    metadata: NotRequired[dict[str, Any]]
+    status: NotRequired[Literal["active", "paused"]]
+    # Gives a mailbox to an agent that has none
+    email: NotRequired[str]
+
+
+class ListAgentsParams(TypedDict):
+    cursor: NotRequired[str]
+    limit: NotRequired[int]
+    status: NotRequired[Literal["active", "paused"]]
+    label: NotRequired[str]
+    labels: NotRequired[list[str]]
 
 
 # --- Templates ---
@@ -206,6 +313,7 @@ class ListContactsParams(TypedDict):
 
 class Inbox(TypedDict):
     id: str
+    agentId: NotRequired[str | None]
     name: str
     emailAddress: str
     description: NotRequired[str]

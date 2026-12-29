@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 
 from ._http import HttpClient
-from .resources import Emails, Domains, ApiKeys, Templates, Contacts, Inboxes, Webhooks, Campaigns, Sequences, Topics, Stats
+from .resources import Agents, Organizations, OwnOrganization, Emails, Domains, ApiKeys, Templates, Contacts, Inboxes, Webhooks, Campaigns, Sequences, Topics, Stats
 
 
 class Pigeons:
@@ -22,6 +22,7 @@ class Pigeons:
 
         self._http = HttpClient(resolved_url.rstrip("/"), resolved_key)
 
+        self.agents = Agents(self._http)
         self.emails = Emails(self._http)
         self.domains = Domains(self._http)
         self.api_keys = ApiKeys(self._http)
@@ -33,6 +34,8 @@ class Pigeons:
         self.sequences = Sequences(self._http)
         self.topics = Topics(self._http)
         self.stats = Stats(self._http)
+        self.organization = OwnOrganization(self._http)
+        self.organizations = Organizations(self._http)
 
     def close(self) -> None:
         self._http.close()

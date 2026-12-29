@@ -1,0 +1,62 @@
+from __future__ import annotations
+
+from urllib.parse import urlencode
+
+from .._http import HttpClient
+from .._types import (
+    Agent,
+    CreateAgentParams,
+    InboxMessage,
+    ListAgentsParams,
+    PaginatedResponse,
+    SendInboxMessageParams,
+    UpdateAgentParams,
+)
+from .inboxes import InboxMessages, InboxThreads, _set_labels
+
+
+class AgentMessages(InboxMessages):
+    def __init__(self, http: HttpClient) -> None:
+        super().__init__(http, "/v1/agents")
+
+    def send(self, agent: str, params: SendInboxMessageParams) -> InboxMessage:
+        """Sends an email as the agent."""
+        return self.create(agent, params)
+
+
+class Agents:
+    """Agents, by handle or id. A client with an agent key can use "me" for its own agent."""
+
+    def __init__(self, http: HttpClient) -> None:
+        self._http = http
+        self.messages = AgentMessages(http)
+        self.threads = InboxThreads(http, "/v1/agents")
+
+    def create(self, params: CreateAgentParams) -> Agent:
+        return self._http.post("/v1/agents", json=dict(params))
+
+    def list(self, params: ListAgentsParams | None = None) -> PaginatedResponse[Agent]:
+        qs: dict[str, str] = {}
+        if params:
+            if "cursor" in params:
+                qs["cursor"] = params["cursor"]
+            if "limit" in params:
+                qs["limit"] = str(params["limit"])
+            if "status" in params:
+                qs["status"] = params["status"]
+            _set_labels(qs, params.get("labels") or ([params["label"]] if "label" in params else None))
+        return self._http.get(f"/v1/agents?{urlencode(qs)}" if qs else "/v1/agents")
+
+    def get(self, agent: str) -> Agent:
+        return self._http.get(f"/v1/agents/{agent}")
+
+    def me(self) -> Agent:
+        """The agent an agent key belongs to."""
+        return self.get("me")
+
+    def update(self, agent: str, params: UpdateAgentParams) -> Agent:
+        return self._http.patch(f"/v1/agents/{agent}", json=dict(params))
+
+    def delete(self, agent: str) -> dict:
+        """Deletes the agent and its keys. Its mail is kept, but the address cannot be used again."""
+        return self._http.delete(f"/v1/agents/{agent}")

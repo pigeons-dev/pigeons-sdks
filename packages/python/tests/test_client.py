@@ -400,3 +400,37 @@ class TestInboxFilters:
         query = httpx_mock.get_requests()[0].url.params
         assert query["labels"] == "team-a,priority"
         assert query["label"] == "team-a"
+
+
+BASE = "http://localhost:3891"
+MAIL = {"to": "user@example.com", "subject": "Hi", "text": "Hello"}
+
+REQUESTS = [
+    (lambda p: p.agents.create({"handle": "atlas", "email": None}), "POST", "/v1/agents", {"handle": "atlas", "email": None}),
+    (lambda p: p.agents.list({"label": "support", "limit": 5}), "GET", "/v1/agents?limit=5&label=support", None),
+    (lambda p: p.agents.get("atlas"), "GET", "/v1/agents/atlas", None),
+    (lambda p: p.agents.me(), "GET", "/v1/agents/me", None),
+    (lambda p: p.agents.update("atlas", {"status": "paused"}), "PATCH", "/v1/agents/atlas", {"status": "paused"}),
+    (lambda p: p.agents.delete("atlas"), "DELETE", "/v1/agents/atlas", None),
+    (lambda p: p.agents.messages.send("atlas", MAIL), "POST", "/v1/agents/atlas/messages", MAIL),
+    (lambda p: p.agents.messages.list("me"), "GET", "/v1/agents/me/messages", None),
+    (lambda p: p.agents.threads.list("atlas", {"status": "open"}), "GET", "/v1/agents/atlas/threads?status=open", None),
+    (lambda p: p.inboxes.messages.get("inb_1", "imsg_1"), "GET", "/v1/inboxes/inb_1/messages/imsg_1", None),
+    (lambda p: p.api_keys.create({"name": "k", "agent": "atlas"}), "POST", "/v1/api-keys", {"name": "k", "agent": "atlas"}),
+    (lambda p: p.api_keys.self(), "GET", "/v1/api-keys/self", None),
+    (lambda p: p.organization.get(), "GET", "/v1/organization", None),
+    (lambda p: p.organization.update({"fromEmail": "a@example.com"}), "PATCH", "/v1/organization", {"fromEmail": "a@example.com"}),
+    (lambda p: p.organizations.create({"name": "Acme"}), "POST", "/v1/organizations", {"name": "Acme"}),
+    (lambda p: p.organizations.list({"externalId": "acme-1"}), "GET", "/v1/organizations?external_id=acme-1", None),
+    (lambda p: p.organizations.delete("org_1"), "DELETE", "/v1/organizations/org_1?confirm=org_1", None),
+    (lambda p: p.organizations.create_api_key("org_1", "k"), "POST", "/v1/organizations/org_1/api-keys", {"name": "k"}),
+    (lambda p: p.organizations.remove_domain("org_1", "example.com"), "DELETE", "/v1/organizations/org_1/domains/example.com", None),
+]
+
+
+@pytest.mark.parametrize("call,method,path,body", REQUESTS, ids=[f"{r[1]} {r[2]}" for r in REQUESTS])
+def test_agent_and_organization_requests(httpx_mock: HTTPXMock, call, method, path, body):
+    expected = {"match_json": body} if body else {}
+    httpx_mock.add_response(method=method, url=BASE + path, json={"ok": True}, **expected)
+    with Pigeons(base_url=BASE, api_key="pgn_test") as p:
+        assert call(p) == {"ok": True}

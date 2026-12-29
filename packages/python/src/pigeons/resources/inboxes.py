@@ -29,8 +29,11 @@ def _set_labels(qs: dict[str, str], labels: list[str] | None) -> None:
 
 
 class InboxMessages:
-    def __init__(self, http: HttpClient) -> None:
+    """Messages of a mailbox. `base` is where the mailbox is addressed: by inbox id, or by agent."""
+
+    def __init__(self, http: HttpClient, base: str = "/v1/inboxes") -> None:
         self._http = http
+        self._base = base
 
     def list(self, inbox_id: str, params: ListInboxMessagesParams | None = None) -> PaginatedResponse[InboxMessage]:
         qs: dict[str, str] = {}
@@ -44,21 +47,22 @@ class InboxMessages:
             if "threadId" in params:
                 qs["thread_id"] = params["threadId"]
             _set_labels(qs, params.get("labels"))
-        path = f"/v1/inboxes/{inbox_id}/messages"
+        path = f"{self._base}/{inbox_id}/messages"
         if qs:
             path += f"?{urlencode(qs)}"
         return self._http.get(path)
 
     def get(self, inbox_id: str, message_id: str) -> InboxMessage:
-        return self._http.get(f"/v1/inboxes/{inbox_id}/messages/{message_id}")
+        return self._http.get(f"{self._base}/{inbox_id}/messages/{message_id}")
 
     def create(self, inbox_id: str, params: SendInboxMessageParams) -> InboxMessage:
-        return self._http.post(f"/v1/inboxes/{inbox_id}/messages", json=dict(params))
+        return self._http.post(f"{self._base}/{inbox_id}/messages", json=dict(params))
 
 
 class InboxThreads:
-    def __init__(self, http: HttpClient) -> None:
+    def __init__(self, http: HttpClient, base: str = "/v1/inboxes") -> None:
         self._http = http
+        self._base = base
 
     def list(self, inbox_id: str, params: ListThreadsParams | None = None) -> PaginatedResponse[Thread]:
         qs: dict[str, str] = {}
@@ -69,16 +73,16 @@ class InboxThreads:
                 qs["limit"] = str(params["limit"])
             if "status" in params:
                 qs["status"] = params["status"]
-        path = f"/v1/inboxes/{inbox_id}/threads"
+        path = f"{self._base}/{inbox_id}/threads"
         if qs:
             path += f"?{urlencode(qs)}"
         return self._http.get(path)
 
     def get(self, inbox_id: str, thread_id: str) -> Thread:
-        return self._http.get(f"/v1/inboxes/{inbox_id}/threads/{thread_id}")
+        return self._http.get(f"{self._base}/{inbox_id}/threads/{thread_id}")
 
     def update(self, inbox_id: str, thread_id: str, params: UpdateThreadParams) -> Thread:
-        return self._http.patch(f"/v1/inboxes/{inbox_id}/threads/{thread_id}", json=dict(params))
+        return self._http.patch(f"{self._base}/{inbox_id}/threads/{thread_id}", json=dict(params))
 
 
 class Inboxes:
