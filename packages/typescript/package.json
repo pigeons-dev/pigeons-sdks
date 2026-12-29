@@ -19,11 +19,13 @@
     "build": "tsc",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage --coverage.include=src/**/*.ts --coverage.exclude=src/__tests__/** --coverage.reporter=text",
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "@vitest/coverage-v8": "^4.1.12",
     "typescript": "^5.7.0",
     "vitest": "^4.1.12"
   },

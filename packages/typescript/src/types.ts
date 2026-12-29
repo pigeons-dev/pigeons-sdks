@@ -403,7 +403,7 @@ export interface Inbox {
 
 export interface CreateInboxParams {
   name: string
-  emailAddress?: string
+  emailAddress: string
   description?: string
   webhookUrl?: string
   metadata?: Record<string, unknown>

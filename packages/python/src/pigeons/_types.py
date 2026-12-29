@@ -444,7 +444,7 @@ class Inbox(TypedDict):
 
 class CreateInboxParams(TypedDict):
     name: str
-    emailAddress: NotRequired[str]
+    emailAddress: str
     description: NotRequired[str]
     webhookUrl: NotRequired[str]
     metadata: NotRequired[dict[str, Any]]
