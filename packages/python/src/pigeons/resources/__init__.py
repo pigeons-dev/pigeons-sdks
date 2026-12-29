@@ -1,43 +1,45 @@
-from .agents import Agents, AgentMessages
-from .slack import AgentSlack, SlackMessages
-from .tasks import AgentTasks
-from .approvals import AgentRules, Approvals, Audit, Rules
-from .emails import Emails
-from .domains import Domains
+from .a2a import AgentA2a
+from .agents import AgentMessages, Agents
 from .api_keys import ApiKeys
-from .templates import Templates
-from .contacts import Contacts
-from .inboxes import Inboxes, InboxMessages, InboxThreads
-from .webhooks import Webhooks
+from .approvals import AgentRules, Approvals, Audit, Rules
 from .campaigns import Campaigns
-from .sequences import Sequences
-from .topics import Topics
-from .stats import Stats
+from .contacts import Contacts
+from .domains import Domains
+from .emails import Emails
+from .inboxes import Inboxes, InboxMessages, InboxThreads
 from .organizations import Organizations, OwnOrganization
+from .sequences import Sequences
+from .slack import AgentSlack, SlackMessages
+from .stats import Stats
+from .tasks import AgentTasks
+from .templates import Templates
+from .topics import Topics
+from .webhooks import Webhooks
 
 __all__ = [
-    "Agents",
+    "AgentA2a",
     "AgentMessages",
     "AgentRules",
-    "AgentTasks",
     "AgentSlack",
-    "SlackMessages",
+    "AgentTasks",
+    "Agents",
+    "ApiKeys",
     "Approvals",
     "Audit",
-    "Rules",
-    "Emails",
-    "Domains",
-    "ApiKeys",
-    "Templates",
+    "Campaigns",
     "Contacts",
-    "Inboxes",
+    "Domains",
+    "Emails",
     "InboxMessages",
     "InboxThreads",
-    "Webhooks",
-    "Campaigns",
-    "Sequences",
-    "Topics",
-    "Stats",
+    "Inboxes",
     "Organizations",
     "OwnOrganization",
+    "Rules",
+    "Sequences",
+    "SlackMessages",
+    "Stats",
+    "Templates",
+    "Topics",
+    "Webhooks",
 ]

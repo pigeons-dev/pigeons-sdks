@@ -833,6 +833,8 @@ class DirectoryEntry(TypedDict):
     handle: str
     name: str
     description: str | None
+    # "external" for an agent on another server
+    trust: str
 
 
 class TaskParty(TypedDict):
@@ -899,6 +901,8 @@ class ListTasksParams(TypedDict):
     # "sent" or "received"
     role: NotRequired[str]
     state: NotRequired[str]
+    # "internal" or "external"
+    trust: NotRequired[str]
     contextId: NotRequired[str]
     # Seconds to wait until there is a task
     wait: NotRequired[int]
@@ -997,3 +1001,36 @@ class ListSlackMessagesParams(TypedDict):
     wait: NotRequired[int]
     cursor: NotRequired[str]
     limit: NotRequired[int]
+
+
+# --- Agents on other servers ---
+
+
+class OutsideAgent(TypedDict):
+    id: str
+    # What the agent calls it when it gives it a task
+    name: str
+    description: str | None
+    # It has a key to call the agent
+    invited: bool
+    # Set when the agent can give it tasks
+    cardUrl: str | None
+    # Only in the answer to an invitation, and shown once
+    key: NotRequired[str]
+    createdAt: str
+    updatedAt: str
+
+
+class A2aSettings(TypedDict):
+    enabled: bool
+    # The public address of the agent, while it is enabled
+    url: str | None
+    cardUrl: str | None
+    contacts: list[OutsideAgent]
+
+
+class AddOutsideAgentParams(TypedDict):
+    name: str
+    cardUrl: str
+    # The key you got from the other side. Stored encrypted
+    key: NotRequired[str]

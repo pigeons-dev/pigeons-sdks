@@ -15,6 +15,7 @@ from .._types import (
 )
 from .approvals import AgentRules
 from .inboxes import InboxMessages, InboxThreads, _set_labels
+from .a2a import AgentA2a
 from .slack import AgentSlack
 from .tasks import AgentTasks
 
@@ -42,6 +43,7 @@ class Agents:
         self.rules = AgentRules(http)
         self.tasks = AgentTasks(http)
         self.slack = AgentSlack(http)
+        self.a2a = AgentA2a(http)
 
     def directory(self, agent: str) -> dict:
         """The agents this one can give tasks to, under "data"."""
