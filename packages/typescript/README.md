@@ -274,20 +274,20 @@ try {
 
 | Resource | Methods |
 |---|---|
-| `emails` | `send`, `batch`, `get`, `list`, `cancel` |
+| `emails` | `send`, `batch`, `get`, `list`, `cancel`, `attachment` |
 | `agents` | `create`, `get`, `me`, `list`, `update`, `delete`, `directory` |
-| `agents.messages` | `send`, `get`, `list`, `release`, `drop`, `delete` |
+| `agents.messages` | `send`, `get`, `list`, `attachment`, `release`, `drop`, `delete` |
 | `agents.threads` | `get`, `list`, `update`, `delete` |
 | `agents.tasks` | `create`, `list`, `get`, `wait`, `reply`, `cancel` |
 | `agents.a2a` | `get`, `enable`, `disable`, `invite`, `add`, `renewKey`, `remove` |
 | `agents.slack` | `connect`, `get`, `installLink`, `setTokens`, `update`, `disconnect` |
 | `agents.slack.messages` | `send`, `list`, `get`, `take`, `working` |
 | `agents.rules` | `list`, `create`, `delete` |
-| `approvals` | `list`, `get`, `wait`, `approve`, `reject`, `cancel` |
+| `approvals` | `list`, `get`, `wait`, `approve`, `reject`, `cancel`, `attachment` |
 | `rules` | `list`, `create`, `delete` |
 | `audit` | `list` |
 | `inboxes` | `create`, `get`, `list`, `update`, `delete`, `pause`, `resume`, `setCatchAll` |
-| `inboxes.messages` | `create`, `get`, `list`, `release`, `drop`, `delete` |
+| `inboxes.messages` | `create`, `get`, `list`, `attachment`, `release`, `drop`, `delete` |
 | `inboxes.threads` | `get`, `list`, `update`, `delete` |
 | `templates` | `create`, `get`, `list`, `update`, `delete`, `preview` |
 | `contacts` | `create`, `get`, `list`, `update`, `delete`, `batch`, `unsubscribe`, `resubscribe` |

@@ -1,11 +1,25 @@
 from __future__ import annotations
 
-from typing import Any
-from urllib.parse import quote
+import base64
+import re
+from typing import Any, NoReturn
+from urllib.parse import quote, unquote
 
 import httpx
 
 from ._errors import PigeonsError, ValidationError, AuthError, NotFoundError, RateLimitError
+from ._types import AttachmentFile
+
+
+def with_files(params: Any) -> dict[str, Any]:
+    """A request as the API takes it: the bytes of each file as base64. Text is taken to be base64 already."""
+    body = dict(params)
+    if body.get("attachments"):
+        body["attachments"] = [
+            {**file, "content": base64.b64encode(file["content"]).decode()} if isinstance(file["content"], (bytes, bytearray)) else dict(file)
+            for file in body["attachments"]
+        ]
+    return body
 
 
 def route(template: str, *values: object) -> str:
@@ -37,24 +51,45 @@ class HttpClient:
         data = response.json() if response.content else None
 
         if not response.is_success:
-            error = (data or {}).get("error", {})
-            message = error.get("message", f"HTTP {response.status_code}")
-            error_type = error.get("type", "unknown_error")
-            code = error.get("code", "unknown")
-
-            match response.status_code:
-                case 400:
-                    raise ValidationError(message, code)
-                case 401:
-                    raise AuthError(message)
-                case 404:
-                    raise NotFoundError(message)
-                case 429:
-                    raise RateLimitError(message, error.get("code", "rate_limited"))
-                case _:
-                    raise PigeonsError(error_type, message, code, response.status_code)
-
+            self._fail(response.status_code, data)
         return data
+
+    @staticmethod
+    def _fail(status_code: int, data: Any) -> NoReturn:
+        """Turns a refusal of the server into the error for it."""
+        error = (data or {}).get("error", {}) if isinstance(data, dict) else {}
+        message = error.get("message", f"HTTP {status_code}")
+        error_type = error.get("type", "unknown_error")
+        code = error.get("code", "unknown")
+
+        match status_code:
+            case 400:
+                raise ValidationError(message, code)
+            case 401:
+                raise AuthError(message)
+            case 404:
+                raise NotFoundError(message)
+            case 429:
+                raise RateLimitError(message, error.get("code", "rate_limited"))
+            case _:
+                raise PigeonsError(error_type, message, code, status_code)
+
+    def get_file(self, path: str) -> AttachmentFile:
+        """Fetches a file. The answer is its bytes, and what the server says about them is in the headers."""
+        response = self._client.get(path)
+        if not response.is_success:
+            try:
+                data = response.json()
+            except ValueError:
+                data = None
+            self._fail(response.status_code, data)
+        named = re.search(r"filename\*=UTF-8''([^;]+)", response.headers.get("content-disposition", ""), re.IGNORECASE)
+        return {
+            "filename": unquote(named.group(1)) if named else "attachment",
+            "contentType": response.headers.get("x-attachment-content-type", "application/octet-stream"),
+            "size": len(response.content),
+            "content": response.content,
+        }
 
     def get(self, path: str) -> Any:
         return self.request("GET", path)

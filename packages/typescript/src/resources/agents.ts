@@ -1,5 +1,5 @@
 import type { HttpClient } from '../http.js'
-import { path } from '../http.js'
+import { encodeAttachments, path } from '../http.js'
 import { AgentA2aResource } from './a2a.js'
 import { AgentSlackResource } from './slack.js'
 import { AgentTasksResource } from './tasks.js'
@@ -27,7 +27,7 @@ export class AgentMessagesResource extends InboxMessagesResource {
    * approves it: check the result with `isHeld`, and wait with `approvals.wait`.
    */
   send(agent: string, params: SendInboxMessageParams): Promise<InboxMessage | HeldMessage> {
-    return this.http.post<InboxMessage | HeldMessage>(path`/v1/agents/${agent}/messages`, params)
+    return this.http.post<InboxMessage | HeldMessage>(path`/v1/agents/${agent}/messages`, encodeAttachments(params))
   }
 }
 

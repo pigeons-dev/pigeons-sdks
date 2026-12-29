@@ -1,6 +1,7 @@
 import type { HttpClient } from '../http.js'
 import { path } from '../http.js'
 import type {
+  AttachmentFile,
   Approval,
   ApproveParams,
   AuditEntry,
@@ -36,6 +37,11 @@ export class ApprovalsResource {
 
   async get(id: string): Promise<Approval> {
     return this.http.get<Approval>(path`/v1/approvals/${id}`)
+  }
+
+  /** A file of a message that waits, by the `id` under `message.attachments`: what would be sent along. */
+  async attachment(id: string, attachmentId: string): Promise<AttachmentFile> {
+    return this.http.getFile(path`/v1/approvals/${id}/attachments/${attachmentId}`)
   }
 
   /**

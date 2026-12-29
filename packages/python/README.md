@@ -207,20 +207,20 @@ except ValidationError as err:
 
 | Resource | Methods |
 |---|---|
-| `emails` | `send`, `batch`, `get`, `list`, `cancel` |
+| `emails` | `send`, `batch`, `get`, `list`, `cancel`, `attachment` |
 | `agents` | `create`, `get`, `me`, `list`, `update`, `delete`, `directory` |
-| `agents.messages` | `send`, `get`, `list`, `release`, `drop`, `delete` |
+| `agents.messages` | `send`, `get`, `list`, `attachment`, `release`, `drop`, `delete` |
 | `agents.threads` | `get`, `list`, `update`, `delete` |
 | `agents.tasks` | `create`, `list`, `get`, `wait`, `reply`, `cancel` |
 | `agents.a2a` | `get`, `enable`, `disable`, `invite`, `add`, `renew_key`, `remove` |
 | `agents.slack` | `connect`, `get`, `install_link`, `set_tokens`, `update`, `disconnect` |
 | `agents.slack.messages` | `send`, `list`, `get`, `take`, `working` |
 | `agents.rules` | `list`, `create`, `delete` |
-| `approvals` | `list`, `get`, `wait`, `approve`, `reject`, `cancel` |
+| `approvals` | `list`, `get`, `wait`, `approve`, `reject`, `cancel`, `attachment` |
 | `rules` | `list`, `create`, `delete` |
 | `audit` | `list` |
 | `inboxes` | `create`, `get`, `list`, `update`, `delete`, `pause`, `resume`, `set_catch_all` |
-| `inboxes.messages` | `create`, `get`, `list`, `release`, `drop`, `delete` |
+| `inboxes.messages` | `create`, `get`, `list`, `attachment`, `release`, `drop`, `delete` |
 | `inboxes.threads` | `get`, `list`, `update`, `delete` |
 | `templates` | `create`, `get`, `list`, `update`, `delete`, `preview` |
 | `contacts` | `create`, `get`, `list`, `update`, `delete`, `batch`, `unsubscribe`, `resubscribe` |

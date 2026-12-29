@@ -54,6 +54,7 @@ class SendEmailParams(TypedDict):
     headers: NotRequired[dict[str, str]]
     scheduledAt: NotRequired[str]
     trackOpens: NotRequired[bool]
+    attachments: NotRequired[list[AttachmentInput]]
 
 
 class ListEmailsParams(TypedDict):
@@ -467,11 +468,38 @@ class ListInboxesParams(TypedDict):
     labels: NotRequired[list[str]]
 
 
-class InboxMessageAttachment(TypedDict):
+class Attachment(TypedDict):
+    """What a message says about a file that came or went with it. Fetch the file itself with messages.attachment."""
+
+    # Of a sent file, an id starting with att_. Of a received one, its place in the message: "0", "1", ...
+    id: str
     filename: str
     contentType: str
     size: int
-    url: str
+
+
+# The old name of Attachment
+InboxMessageAttachment = Attachment
+
+
+class AttachmentInput(TypedDict):
+    """A file to send along. At most 10 files and 10 MB for one message. Programs and scripts are refused."""
+
+    filename: str
+    # Such as "application/pdf". Taken from the ending of the filename when left out
+    contentType: NotRequired[str]
+    # The bytes of the file, or the file as base64 text
+    content: bytes | str
+
+
+class AttachmentFile(TypedDict):
+    """A file as it was fetched."""
+
+    filename: str
+    # What the sender said the file is. Do not trust it for a file from a stranger
+    contentType: str
+    size: int
+    content: bytes
 
 
 class MessageAuthentication(TypedDict):
@@ -622,6 +650,7 @@ class SendInboxMessageParams(TypedDict):
     inReplyTo: NotRequired[str]
     labels: NotRequired[list[str]]
     cc: NotRequired[list[str]]
+    attachments: NotRequired[list[AttachmentInput]]
     # Shown to the person who approves the message, if it has to be approved
     reason: NotRequired[str]
     expiresInHours: NotRequired[float]

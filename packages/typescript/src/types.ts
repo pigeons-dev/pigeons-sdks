@@ -11,6 +11,7 @@ export interface Email {
   sesMessageId?: string
   tags?: string[]
   headers?: Record<string, string>
+  attachments?: Attachment[]
   trackOpens?: boolean
   openCount?: number
   firstOpenedAt?: string
@@ -34,6 +35,7 @@ export interface SendEmailParams {
   headers?: Record<string, string>
   scheduledAt?: string
   trackOpens?: boolean
+  attachments?: AttachmentInput[]
 }
 
 export interface ListEmailsParams {
@@ -495,7 +497,7 @@ export interface Approval {
   recipients: string[]
   /** The agent's own explanation */
   reason: string | null
-  message: { to: string[]; cc?: string[]; subject?: string; html?: string; text?: string; inReplyTo?: string }
+  message: { to: string[]; cc?: string[]; subject?: string; html?: string; text?: string; inReplyTo?: string; attachments?: Attachment[] }
   expiresAt: string
   decidedAt: string | null
   decidedBy: string | null
@@ -567,11 +569,34 @@ export interface ListAuditParams {
   action?: string
 }
 
-export interface InboxMessageAttachment {
+/** What a message says about a file that came or went with it. Fetch the file itself with `messages.attachment`. */
+export interface Attachment {
+  /** Of a sent file, an id starting with `att_`. Of a received one, its place in the message: `0`, `1`, ... */
+  id: string
   filename: string
   contentType: string
   size: number
-  url: string
+}
+
+/** The old name of `Attachment` */
+export type InboxMessageAttachment = Attachment
+
+/** A file to send along. At most 10 files and 10 MB for one message. Programs and scripts are refused. */
+export interface AttachmentInput {
+  filename: string
+  /** Such as `application/pdf`. Taken from the ending of the filename when left out */
+  contentType?: string
+  /** The bytes of the file, or the file as base64 text */
+  content: Uint8Array | ArrayBuffer | string
+}
+
+/** A file as it was fetched */
+export interface AttachmentFile {
+  filename: string
+  /** What the sender said the file is. Do not trust it for a file from a stranger */
+  contentType: string
+  size: number
+  content: Uint8Array
 }
 
 export interface SendInboxMessageParams {
@@ -582,6 +607,7 @@ export interface SendInboxMessageParams {
   inReplyTo?: string
   labels?: string[]
   cc?: string[]
+  attachments?: AttachmentInput[]
   /** Shown to the person who approves the message, if it has to be approved */
   reason?: string
   /** Hours to wait for that approval, 72 at most */

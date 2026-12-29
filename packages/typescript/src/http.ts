@@ -15,6 +15,21 @@ export function path(strings: TemplateStringsArray, ...values: Array<string | nu
   }, '')
 }
 
+const BYTES_AT_ONCE = 0x8000
+
+/** A file to send, as the API takes it: its bytes as base64. Text is taken to be base64 already. */
+export function encodeAttachments<T extends { attachments?: Array<{ filename: string; contentType?: string; content: Uint8Array | ArrayBuffer | string }> }>(params: T): T {
+  if (!params.attachments) return params
+  const attachments = params.attachments.map((file) => {
+    if (typeof file.content === 'string') return file
+    const bytes = file.content instanceof Uint8Array ? file.content : new Uint8Array(file.content)
+    let text = ''
+    for (let at = 0; at < bytes.length; at += BYTES_AT_ONCE) text += String.fromCharCode(...bytes.subarray(at, at + BYTES_AT_ONCE))
+    return { ...file, content: btoa(text) }
+  })
+  return { ...params, attachments }
+}
+
 export class HttpClient {
   constructor(
     private readonly baseUrl: string,
@@ -35,32 +50,48 @@ export class HttpClient {
     })
 
     const data = await res.json().catch(() => null)
-
-    if (!res.ok) {
-      const error = (data as any)?.error
-      const message = error?.message ?? `HTTP ${res.status}`
-      const type = error?.type ?? 'unknown_error'
-      const code = error?.code ?? 'unknown'
-
-      switch (res.status) {
-        case 400:
-          throw new ValidationError(message, code)
-        case 401:
-          throw new AuthError(message)
-        case 404:
-          throw new NotFoundError(message)
-        case 429:
-          throw new RateLimitError(message, error?.code)
-        default:
-          throw new PigeonsError(type, message, code, res.status)
-      }
-    }
-
+    if (!res.ok) this.fail(res.status, data)
     return data as T
+  }
+
+  /** Turns a refusal of the server into the error for it. */
+  private fail(status: number, data: unknown): never {
+    const error = (data as any)?.error
+    const message = error?.message ?? `HTTP ${status}`
+    const type = error?.type ?? 'unknown_error'
+    const code = error?.code ?? 'unknown'
+
+    switch (status) {
+      case 400:
+        throw new ValidationError(message, code)
+      case 401:
+        throw new AuthError(message)
+      case 404:
+        throw new NotFoundError(message)
+      case 429:
+        throw new RateLimitError(message, error?.code)
+      default:
+        throw new PigeonsError(type, message, code, status)
+    }
   }
 
   get<T>(path: string): Promise<T> {
     return this.request<T>('GET', path)
+  }
+
+  /** Fetches a file. The answer is its bytes, and what the server says about them is in the headers. */
+  async getFile(path: string): Promise<{ filename: string; contentType: string; size: number; content: Uint8Array }> {
+    const res = await fetch(`${this.baseUrl}${path}`, { headers: { 'x-api-key': this.apiKey } })
+    // A refusal is JSON, like that of every other call
+    if (!res.ok) this.fail(res.status, await res.json().catch(() => null))
+    const content = new Uint8Array(await res.arrayBuffer())
+    const named = /filename\*=UTF-8''([^;]+)/i.exec(res.headers.get('content-disposition') ?? '')
+    return {
+      filename: named ? decodeURIComponent(named[1]) : 'attachment',
+      contentType: res.headers.get('x-attachment-content-type') ?? 'application/octet-stream',
+      size: content.length,
+      content,
+    }
   }
 
   post<T>(path: string, body: unknown, headers?: Record<string, string>): Promise<T> {

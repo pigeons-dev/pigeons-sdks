@@ -7,6 +7,7 @@ from .._http import HttpClient, route
 from .._types import (
     Approval,
     ApproveParams,
+    AttachmentFile,
     AuditEntry,
     ContactRule,
     CreateContactRuleParams,
@@ -29,6 +30,10 @@ class Approvals:
 
     def list(self, params: ListApprovalsParams | None = None) -> PaginatedResponse[Approval]:
         return self._http.get("/v1/approvals" + _query(dict(params) if params else None))
+
+    def attachment(self, id: str, attachment_id: str) -> AttachmentFile:
+        """A file of a message that waits, by the id under message.attachments: what would be sent along."""
+        return self._http.get_file(route("/v1/approvals/{}/attachments/{}", id, attachment_id))
 
     def get(self, id: str) -> Approval:
         return self._http.get(route("/v1/approvals/{}", id))

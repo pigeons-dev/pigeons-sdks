@@ -134,6 +134,10 @@ describe('suppressions and sending', () => {
     ['erase a person', () => pigeons.organization.erase('a@b.example'), 'POST /v1/organization/erase', { address: 'a@b.example' }],
     ['erase, but keep reachable', () => pigeons.organization.erase('a@b.example', { keepContactable: true }), 'POST /v1/organization/erase', { address: 'a@b.example', keepContactable: true }],
     ['how long messages are kept', () => pigeons.organization.update({ messageRetentionDays: 90 }), 'PATCH /v1/organization', { messageRetentionDays: 90 }],
+    ['a file as bytes', () => pigeons.agents.messages.send('atlas', { to: 'a@b.example', text: 'T', attachments: [{ filename: 'a.pdf', content: new Uint8Array([37, 80, 68, 70, 0, 255]) }] }), 'POST /v1/agents/atlas/messages', { to: 'a@b.example', text: 'T', attachments: [{ filename: 'a.pdf', content: 'JVBERgD/' }] }],
+    ['a file as base64', () => pigeons.emails.send({ to: 'a@b.example', subject: 'S', text: 'T', attachments: [{ filename: 'a.txt', contentType: 'text/plain', content: 'SGk=' }] }), 'POST /v1/emails', { to: 'a@b.example', subject: 'S', text: 'T', attachments: [{ filename: 'a.txt', contentType: 'text/plain', content: 'SGk=' }] }],
+    ['a file from an array buffer, in a batch', () => pigeons.emails.batch([{ to: 'a@b.example', subject: 'S', text: 'T', attachments: [{ filename: 'a.bin', content: new Uint8Array([1, 2, 3]).buffer }] }]), 'POST /v1/emails/batch', [{ to: 'a@b.example', subject: 'S', text: 'T', attachments: [{ filename: 'a.bin', content: 'AQID' }] }]],
+    ['a file from an inbox', () => pigeons.inboxes.messages.create('inb_1', { to: 'a@b.example', text: 'T', attachments: [{ filename: 'a.txt', content: new TextEncoder().encode('Hi') }] }), 'POST /v1/inboxes/inb_1/messages', { to: 'a@b.example', text: 'T', attachments: [{ filename: 'a.txt', content: 'SGk=' }] }],
   ])('%s', async (_what, call, request, body) => {
     let seen: unknown[] = []
     const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
@@ -144,5 +148,34 @@ describe('suppressions and sending', () => {
     await call()
     spy.mockRestore()
     expect(seen).toEqual(body === undefined ? [request] : [request, body])
+  })
+})
+
+describe('fetching a file', () => {
+  const pigeons = new Pigeons({ baseUrl: 'http://localhost:3891', apiKey: 'pgn_test' })
+  const bytes = new Uint8Array([37, 80, 68, 70, 0, 255, 254])
+
+  it.each<[string, () => Promise<{ filename: string; contentType: string; size: number; content: Uint8Array }>, string]>([
+    ['of a message of an agent', () => pigeons.agents.messages.attachment('atlas', 'imsg_1', '0'), '/v1/agents/atlas/messages/imsg_1/attachments/0'],
+    ['of a message of an inbox', () => pigeons.inboxes.messages.attachment('inb_1', 'imsg_1', 'att_1'), '/v1/inboxes/inb_1/messages/imsg_1/attachments/att_1'],
+    ['of an email', () => pigeons.emails.attachment('msg_1', 'att_1'), '/v1/emails/msg_1/attachments/att_1'],
+    ['of a message that waits', () => pigeons.approvals.attachment('apr_1', 'att_1'), '/v1/approvals/apr_1/attachments/att_1'],
+    ['with an id that tries to lead elsewhere', () => pigeons.emails.attachment('msg_1', '../../api-keys'), '/v1/emails/msg_1/attachments/..%2F..%2Fapi-keys'],
+  ])('%s gives its bytes, its name and what it said it was', async (_what, call, asked) => {
+    let seen = ''
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      seen = `${new URL(String(input)).pathname} ${(init?.headers as Record<string, string>)['x-api-key']}`
+      return new Response(bytes, { headers: { 'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename="_bersicht.pdf"; filename*=UTF-8''${encodeURIComponent('Übersicht.pdf')}`, 'x-attachment-content-type': 'application/pdf' } })
+    })
+    const file = await call()
+    spy.mockRestore()
+    expect(seen).toBe(`${asked} pgn_test`)
+    expect(file).toEqual({ filename: 'Übersicht.pdf', contentType: 'application/pdf', size: 7, content: bytes })
+  })
+
+  it('fails like any other call when the file is not there', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ error: { type: 'not_found', code: 'not_found', message: "Attachment '9' not found" } }), { status: 404 }))
+    await expect(pigeons.agents.messages.attachment('atlas', 'imsg_1', '9')).rejects.toMatchObject({ name: 'NotFoundError', message: "Attachment '9' not found" })
+    spy.mockRestore()
   })
 })

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from urllib.parse import urlencode
 
-from .._http import HttpClient, route
+from .._http import HttpClient, route, with_files
 from .._types import (
     Agent,
     CreateAgentParams,
@@ -30,7 +30,7 @@ class AgentMessages(InboxMessages):
         With the agent's own key, a message to someone new can be held until a person approves it. The result then
         has `status` "held" and an `approvalId` for `approvals.wait`.
         """
-        return self._http.post(route("/v1/agents/{}/messages", agent), json=dict(params))
+        return self._http.post(route("/v1/agents/{}/messages", agent), json=with_files(params))
 
 
 class Agents:

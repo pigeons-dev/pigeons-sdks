@@ -430,6 +430,10 @@ REQUESTS = [
     (lambda p: p.organization.erase("a@b.example"), "POST", "/v1/organization/erase", {"address": "a@b.example", "keepContactable": False}),
     (lambda p: p.organization.erase("a@b.example", keep_contactable=True), "POST", "/v1/organization/erase", {"address": "a@b.example", "keepContactable": True}),
     (lambda p: p.organization.update({"messageRetentionDays": 90}), "PATCH", "/v1/organization", {"messageRetentionDays": 90}),
+    (lambda p: p.agents.messages.send("atlas", {"to": "a@b.example", "text": "T", "attachments": [{"filename": "a.pdf", "content": b"%PDF\x00\xff"}]}), "POST", "/v1/agents/atlas/messages", {"to": "a@b.example", "text": "T", "attachments": [{"filename": "a.pdf", "content": "JVBERgD/"}]}),
+    (lambda p: p.emails.send({"to": "a@b.example", "subject": "S", "text": "T", "attachments": [{"filename": "a.txt", "contentType": "text/plain", "content": "SGk="}]}), "POST", "/v1/emails", {"to": "a@b.example", "subject": "S", "text": "T", "attachments": [{"filename": "a.txt", "contentType": "text/plain", "content": "SGk="}]}),
+    (lambda p: p.emails.batch([{"to": "a@b.example", "subject": "S", "text": "T", "attachments": [{"filename": "a.bin", "content": bytearray(b"\x01\x02\x03")}]}]), "POST", "/v1/emails/batch", [{"to": "a@b.example", "subject": "S", "text": "T", "attachments": [{"filename": "a.bin", "content": "AQID"}]}]),
+    (lambda p: p.inboxes.messages.create("inb_1", {"to": "a@b.example", "text": "T", "attachments": [{"filename": "a.txt", "content": b"Hi"}]}), "POST", "/v1/inboxes/inb_1/messages", {"to": "a@b.example", "text": "T", "attachments": [{"filename": "a.txt", "content": "SGk="}]}),
     (lambda p: p.agents.create({"handle": "atlas", "email": None}), "POST", "/v1/agents", {"handle": "atlas", "email": None}),
     (lambda p: p.agents.list({"label": "support", "limit": 5}), "GET", "/v1/agents?limit=5&label=support", None),
     (lambda p: p.agents.get("atlas"), "GET", "/v1/agents/atlas", None),
@@ -538,3 +542,33 @@ class TestIdsThatAreNotIds:
                     call()
                 assert refused.value.code == "invalid_id"
         assert httpx_mock.get_requests() == []
+
+
+FILE = b"%PDF\x00\xff\xfe"
+FILE_HEADERS = {
+    "content-type": "application/octet-stream",
+    "content-disposition": "attachment; filename=\"_bersicht.pdf\"; filename*=UTF-8''%C3%9Cbersicht.pdf",
+    "x-attachment-content-type": "application/pdf",
+}
+
+
+@pytest.mark.parametrize(
+    ("call", "path"),
+    [
+        (lambda p: p.agents.messages.attachment("atlas", "imsg_1", "0"), "/v1/agents/atlas/messages/imsg_1/attachments/0"),
+        (lambda p: p.inboxes.messages.attachment("inb_1", "imsg_1", "att_1"), "/v1/inboxes/inb_1/messages/imsg_1/attachments/att_1"),
+        (lambda p: p.emails.attachment("msg_1", "att_1"), "/v1/emails/msg_1/attachments/att_1"),
+        (lambda p: p.approvals.attachment("apr_1", "att_1"), "/v1/approvals/apr_1/attachments/att_1"),
+        (lambda p: p.emails.attachment("msg_1", "../../api-keys"), "/v1/emails/msg_1/attachments/..%2F..%2Fapi-keys"),
+    ],
+)
+def test_a_file_comes_with_its_bytes_its_name_and_what_it_said_it_was(httpx_mock: HTTPXMock, call, path):
+    httpx_mock.add_response(method="GET", url=BASE + path, content=FILE, headers=FILE_HEADERS)
+    with Pigeons(base_url=BASE, api_key="pgn_test") as p:
+        assert call(p) == {"filename": "\u00dcbersicht.pdf", "contentType": "application/pdf", "size": 7, "content": FILE}
+
+
+def test_a_file_that_is_not_there_fails_like_any_other_call(httpx_mock: HTTPXMock):
+    httpx_mock.add_response(url=f"{BASE}/v1/agents/atlas/messages/imsg_1/attachments/9", status_code=404, json={"error": {"type": "not_found", "code": "not_found", "message": "Attachment '9' not found"}})
+    with Pigeons(base_url=BASE, api_key="pgn_test") as p, pytest.raises(NotFoundError, match="Attachment '9' not found"):
+        p.agents.messages.attachment("atlas", "imsg_1", "9")
