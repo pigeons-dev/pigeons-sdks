@@ -363,6 +363,8 @@ export interface InboxMessage {
     spf?: string
     dkim?: string
     dmarc?: string
+    /** SPF passed for exactly the domain in From, which confirms the sender when that domain has no DMARC */
+    spfAligned?: boolean
     dmarcPolicy?: string
     spam?: string
     virus?: string
@@ -372,7 +374,7 @@ export interface InboxMessage {
    * the agent has written to, `stranger` is anyone else, and `unverified` could not be confirmed as the sender.
    */
   trust?: 'allowed' | 'known' | 'stranger' | 'unverified' | null
-  /** Such as `hidden_text`, `invisible_characters`, `reply_to_differs` and `sender_check_failed` */
+  /** Such as `hidden_text`, `invisible_characters`, `reply_to_differs`, `sender_check_failed` and `truncated` (only the first megabyte of the text or the HTML is kept) */
   warnings?: string[]
   /** Sent by a program, such as an out-of-office reply. Do not answer it */
   automatic?: boolean
@@ -395,7 +397,7 @@ export interface Approval {
   agentId: string
   inboxId: string
   status: 'pending' | 'approved' | 'rejected' | 'expired' | 'canceled'
-  why: 'new_recipient' | 'sender_check_failed' | 'outside_workspace'
+  why: 'new_recipient' | 'sender_check_failed' | 'sender_not_confirmed' | 'outside_workspace'
   /** The addresses it was held for */
   recipients: string[]
   /** The agent's own explanation */

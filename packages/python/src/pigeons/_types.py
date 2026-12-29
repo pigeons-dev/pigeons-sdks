@@ -390,6 +390,8 @@ class MessageAuthentication(TypedDict):
     spf: NotRequired[str]
     dkim: NotRequired[str]
     dmarc: NotRequired[str]
+    # SPF passed for exactly the domain in From, which confirms the sender when that domain has no DMARC
+    spfAligned: NotRequired[bool]
     dmarcPolicy: NotRequired[str]
     spam: NotRequired[str]
     virus: NotRequired[str]
@@ -414,7 +416,8 @@ class InboxMessage(TypedDict):
     authentication: NotRequired[MessageAuthentication]
     # How far an inbound sender can be trusted
     trust: NotRequired[Literal["allowed", "known", "stranger", "unverified"] | None]
-    # Such as "hidden_text", "invisible_characters", "reply_to_differs" and "sender_check_failed"
+    # Such as "hidden_text", "invisible_characters", "reply_to_differs", "sender_check_failed" and "truncated"
+    # (only the first megabyte of the text or the HTML is kept)
     warnings: NotRequired[list[str]]
     # Sent by a program, such as an out-of-office reply. Do not answer it
     automatic: NotRequired[bool]
@@ -440,7 +443,7 @@ class Approval(TypedDict):
     agentId: str
     inboxId: str
     status: Literal["pending", "approved", "rejected", "expired", "canceled"]
-    why: Literal["new_recipient", "sender_check_failed"]
+    why: Literal["new_recipient", "sender_check_failed", "sender_not_confirmed", "outside_workspace"]
     recipients: list[str]
     reason: str | None
     message: dict[str, Any]
