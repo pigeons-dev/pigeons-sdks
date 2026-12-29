@@ -128,6 +128,12 @@ describe('suppressions and sending', () => {
     ['release held mail', () => pigeons.agents.messages.release('atlas', 'imsg_1'), 'POST /v1/agents/atlas/messages/imsg_1/release', {}],
     ['drop held mail', () => pigeons.inboxes.messages.drop('inb_1', 'imsg_1'), 'POST /v1/inboxes/inb_1/messages/imsg_1/drop', {}],
     ['a key that only reads', () => pigeons.apiKeys.create({ name: 'watch', agent: 'atlas', readOnly: true }), 'POST /v1/api-keys', { name: 'watch', agent: 'atlas', readOnly: true }],
+    ['delete a message', () => pigeons.agents.messages.delete('atlas', 'imsg_1'), 'DELETE /v1/agents/atlas/messages/imsg_1'],
+    ['delete a conversation', () => pigeons.inboxes.threads.delete('inb_1', 'thr_1'), 'DELETE /v1/inboxes/inb_1/threads/thr_1'],
+    ['export', () => pigeons.organization.export(), 'GET /v1/organization/export'],
+    ['erase a person', () => pigeons.organization.erase('a@b.example'), 'POST /v1/organization/erase', { address: 'a@b.example' }],
+    ['erase, but keep reachable', () => pigeons.organization.erase('a@b.example', { keepContactable: true }), 'POST /v1/organization/erase', { address: 'a@b.example', keepContactable: true }],
+    ['how long messages are kept', () => pigeons.organization.update({ messageRetentionDays: 90 }), 'PATCH /v1/organization', { messageRetentionDays: 90 }],
   ])('%s', async (_what, call, request, body) => {
     let seen: unknown[] = []
     const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {

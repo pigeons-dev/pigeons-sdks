@@ -3,6 +3,8 @@ import { path } from '../http.js'
 import type {
   ApiKey,
   CreateOrganizationParams,
+  ErasedPerson,
+  OrganizationExport,
   ListOrganizationsParams,
   Organization,
   PaginatedResponse,
@@ -94,5 +96,22 @@ export class OrganizationResource {
 
   async resumeSending(): Promise<SendingStatus> {
     return this.http.post<SendingStatus>('/v1/organization/sending/resume', {})
+  }
+
+  /**
+   * Everything the organization holds: agents, mail, contacts, rules, tasks and the log. Keys, secrets and tokens are
+   * left out. Needs a key without scopes. The answer can be large: it holds every message.
+   */
+  async export(): Promise<OrganizationExport> {
+    return this.http.get<OrganizationExport>('/v1/organization/export')
+  }
+
+  /**
+   * Deletes what the organization holds about one address: the contact, mail to and from it, held messages and rules.
+   * The address stays on the suppression list, as a hash, unless `keepContactable` is set. This cannot be undone.
+   * Needs a key without scopes.
+   */
+  async erase(address: string, options?: { keepContactable?: boolean }): Promise<ErasedPerson> {
+    return this.http.post<ErasedPerson>('/v1/organization/erase', { address, ...options })
   }
 }

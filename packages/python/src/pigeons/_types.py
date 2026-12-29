@@ -148,6 +148,8 @@ class Organization(TypedDict):
     fromEmail: str | None
     approverEmail: str | None
     aiNotice: str | None
+    # Days after which mail, Slack messages and finished tasks are deleted. None keeps them for ever
+    messageRetentionDays: int | None
     # "paused" means nothing it sends goes out, see organization.sending()
     sendingStatus: Literal["active", "paused"]
     # Recipients outside its own domains that it may write to in a day. None is no limit. Only the platform key sets it
@@ -233,6 +235,25 @@ class UpdateOrganizationSettingsParams(TypedDict):
     fromEmail: NotRequired[str | None]
     approverEmail: NotRequired[str | None]
     aiNotice: NotRequired[str | None]
+    # Days after which mail, Slack messages and finished tasks are deleted. None keeps them for ever.
+    # Needs a key without scopes
+    messageRetentionDays: NotRequired[int | None]
+
+
+class ErasedPerson(TypedDict):
+    """What organization.erase took out."""
+
+    erased: bool
+    # The address stays on the suppression list, stored as a hash
+    suppressed: bool
+    contacts: int
+    messages: int
+    emails: int
+    # Held messages that named the address
+    approvals: int
+    rules: int
+    # Original files of received mail that are still in the S3 bucket. Pigeons does not delete from the bucket
+    rawMessagesLeftInStorage: int
 
 
 class ListOrganizationsParams(TypedDict):

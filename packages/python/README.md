@@ -209,8 +209,8 @@ except ValidationError as err:
 |---|---|
 | `emails` | `send`, `batch`, `get`, `list`, `cancel` |
 | `agents` | `create`, `get`, `me`, `list`, `update`, `delete`, `directory` |
-| `agents.messages` | `send`, `get`, `list` |
-| `agents.threads` | `get`, `list`, `update` |
+| `agents.messages` | `send`, `get`, `list`, `release`, `drop`, `delete` |
+| `agents.threads` | `get`, `list`, `update`, `delete` |
 | `agents.tasks` | `create`, `list`, `get`, `wait`, `reply`, `cancel` |
 | `agents.a2a` | `get`, `enable`, `disable`, `invite`, `add`, `renew_key`, `remove` |
 | `agents.slack` | `connect`, `get`, `install_link`, `set_tokens`, `update`, `disconnect` |
@@ -220,8 +220,8 @@ except ValidationError as err:
 | `rules` | `list`, `create`, `delete` |
 | `audit` | `list` |
 | `inboxes` | `create`, `get`, `list`, `update`, `delete`, `pause`, `resume`, `set_catch_all` |
-| `inboxes.messages` | `create`, `get`, `list` |
-| `inboxes.threads` | `get`, `list`, `update` |
+| `inboxes.messages` | `create`, `get`, `list`, `release`, `drop`, `delete` |
+| `inboxes.threads` | `get`, `list`, `update`, `delete` |
 | `templates` | `create`, `get`, `list`, `update`, `delete`, `preview` |
 | `contacts` | `create`, `get`, `list`, `update`, `delete`, `batch`, `unsubscribe`, `resubscribe` |
 | `campaigns` | `create`, `get`, `list`, `update`, `send`, `cancel`, `pause`, `resume` |
@@ -231,7 +231,7 @@ except ValidationError as err:
 | `suppressions` | `list`, `add`, `get`, `remove` |
 | `domains` | `add`, `list`, `verify`, `stats`, `delete` |
 | `api_keys` | `create`, `list`, `revoke`, `self` |
-| `organization` | `get`, `update`, `sending`, `pause_sending`, `resume_sending` |
+| `organization` | `get`, `update`, `sending`, `pause_sending`, `resume_sending`, `export`, `erase` |
 | `organizations` | `create`, `get`, `list`, `update`, `delete`, `create_api_key`, `remove_domain`, `sending`, `pause_sending`, `resume_sending` |
 | `stats` | `get` |
 

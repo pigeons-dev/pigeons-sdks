@@ -124,6 +124,8 @@ export interface Organization {
   approverEmail: string | null
   /** A line added to email sent with an agent key, such as one saying an AI wrote it */
   aiNotice: string | null
+  /** Days after which mail, Slack messages and finished tasks are deleted. `null` keeps them for ever */
+  messageRetentionDays: number | null
   /** `paused` means nothing it sends goes out, see `organization.sending()` */
   sendingStatus: 'active' | 'paused'
   /** Recipients outside its own domains that it may write to in a day. `null` is no limit. Only the platform key sets it */
@@ -190,6 +192,32 @@ export interface UpdateOrganizationSettingsParams {
   fromEmail?: string | null
   approverEmail?: string | null
   aiNotice?: string | null
+  /** Days after which mail, Slack messages and finished tasks are deleted. `null` keeps them for ever. Needs a key without scopes */
+  messageRetentionDays?: number | null
+}
+
+/** What `organization.erase` took out. */
+export interface ErasedPerson {
+  erased: true
+  /** The address stays on the suppression list, stored as a hash */
+  suppressed: boolean
+  contacts: number
+  messages: number
+  emails: number
+  /** Held messages that named the address */
+  approvals: number
+  rules: number
+  /** Original files of received mail that are still in the S3 bucket. Pigeons does not delete from the bucket */
+  rawMessagesLeftInStorage: number
+}
+
+/** Everything an organization holds, as `organization.export` returns it. Each list holds the rows as the server keeps them. */
+export interface OrganizationExport {
+  exportedAt: string
+  organization: Record<string, unknown>
+  /** What is left out: keys, secrets and tokens, and the original files of received mail */
+  notIncluded: string[]
+  [table: string]: unknown
 }
 
 export interface ListOrganizationsParams {

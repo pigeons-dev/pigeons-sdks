@@ -63,6 +63,11 @@ export class InboxMessagesResource {
   async drop(inboxId: string, messageId: string): Promise<InboxMessage> {
     return this.http.post<InboxMessage>(`${this.base}${path`/${inboxId}/messages/${messageId}/drop`}`, {})
   }
+
+  /** Deletes the message for good. A conversation left without messages goes with it. Needs an admin key. */
+  async delete(inboxId: string, messageId: string): Promise<{ id: string; deleted: boolean }> {
+    return this.http.delete(`${this.base}${path`/${inboxId}/messages/${messageId}`}`)
+  }
 }
 
 export class InboxThreadsResource {
@@ -90,6 +95,11 @@ export class InboxThreadsResource {
 
   async update(inboxId: string, threadId: string, params: UpdateThreadParams): Promise<Thread> {
     return this.http.patch<Thread>(`${this.base}${path`/${inboxId}/threads/${threadId}`}`, params)
+  }
+
+  /** Deletes the conversation and every message in it, for good. Needs an admin key. */
+  async delete(inboxId: string, threadId: string): Promise<{ id: string; deleted: boolean; messages: number }> {
+    return this.http.delete(`${this.base}${path`/${inboxId}/threads/${threadId}`}`)
   }
 }
 

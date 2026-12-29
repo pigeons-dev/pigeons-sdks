@@ -70,6 +70,10 @@ class InboxMessages:
         """Decides that the agent never sees a held message. It stays readable with an admin key."""
         return self._http.post(self._base + route("/{}/messages/{}/drop", inbox_id, message_id), json={})
 
+    def delete(self, inbox_id: str, message_id: str) -> dict:
+        """Deletes the message for good. A conversation left without messages goes with it. Needs an admin key."""
+        return self._http.delete(self._base + route("/{}/messages/{}", inbox_id, message_id))
+
 
 class InboxThreads:
     def __init__(self, http: HttpClient, base: str = "/v1/inboxes") -> None:
@@ -95,6 +99,10 @@ class InboxThreads:
 
     def update(self, inbox_id: str, thread_id: str, params: UpdateThreadParams) -> Thread:
         return self._http.patch(self._base + route("/{}/threads/{}", inbox_id, thread_id), json=dict(params))
+
+    def delete(self, inbox_id: str, thread_id: str) -> dict:
+        """Deletes the conversation and every message in it, for good. Needs an admin key."""
+        return self._http.delete(self._base + route("/{}/threads/{}", inbox_id, thread_id))
 
 
 class Inboxes:

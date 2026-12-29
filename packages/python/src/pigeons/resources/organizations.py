@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from typing import Any
 from urllib.parse import urlencode
 
 from .._http import HttpClient, route
@@ -7,6 +8,7 @@ from .._types import (
     ApiKey,
     CreatedOrganization,
     CreateOrganizationParams,
+    ErasedPerson,
     ListOrganizationsParams,
     Organization,
     PaginatedResponse,
@@ -91,3 +93,19 @@ class OwnOrganization:
 
     def resume_sending(self) -> SendingStatus:
         return self._http.post("/v1/organization/sending/resume", json={})
+
+    def export(self) -> dict[str, Any]:
+        """Everything the organization holds: agents, mail, contacts, rules, tasks and the log.
+
+        Keys, secrets and tokens are left out. Needs a key without scopes. The answer can be large: it holds
+        every message.
+        """
+        return self._http.get("/v1/organization/export")
+
+    def erase(self, address: str, keep_contactable: bool = False) -> ErasedPerson:
+        """Deletes what the organization holds about one address.
+
+        That is the contact, mail to and from it, held messages and rules. The address stays on the suppression
+        list, as a hash, unless keep_contactable is set. This cannot be undone. Needs a key without scopes.
+        """
+        return self._http.post("/v1/organization/erase", json={"address": address, "keepContactable": keep_contactable})

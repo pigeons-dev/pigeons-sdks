@@ -276,8 +276,8 @@ try {
 |---|---|
 | `emails` | `send`, `batch`, `get`, `list`, `cancel` |
 | `agents` | `create`, `get`, `me`, `list`, `update`, `delete`, `directory` |
-| `agents.messages` | `send`, `get`, `list` |
-| `agents.threads` | `get`, `list`, `update` |
+| `agents.messages` | `send`, `get`, `list`, `release`, `drop`, `delete` |
+| `agents.threads` | `get`, `list`, `update`, `delete` |
 | `agents.tasks` | `create`, `list`, `get`, `wait`, `reply`, `cancel` |
 | `agents.a2a` | `get`, `enable`, `disable`, `invite`, `add`, `renewKey`, `remove` |
 | `agents.slack` | `connect`, `get`, `installLink`, `setTokens`, `update`, `disconnect` |
@@ -287,8 +287,8 @@ try {
 | `rules` | `list`, `create`, `delete` |
 | `audit` | `list` |
 | `inboxes` | `create`, `get`, `list`, `update`, `delete`, `pause`, `resume`, `setCatchAll` |
-| `inboxes.messages` | `create`, `get`, `list` |
-| `inboxes.threads` | `get`, `list`, `update` |
+| `inboxes.messages` | `create`, `get`, `list`, `release`, `drop`, `delete` |
+| `inboxes.threads` | `get`, `list`, `update`, `delete` |
 | `templates` | `create`, `get`, `list`, `update`, `delete`, `preview` |
 | `contacts` | `create`, `get`, `list`, `update`, `delete`, `batch`, `unsubscribe`, `resubscribe` |
 | `campaigns` | `create`, `get`, `list`, `update`, `send`, `cancel`, `pause`, `resume` |
@@ -298,7 +298,7 @@ try {
 | `suppressions` | `list`, `add`, `get`, `remove` |
 | `domains` | `add`, `list`, `verify`, `stats`, `delete` |
 | `apiKeys` | `create`, `list`, `revoke`, `self` |
-| `organization` | `get`, `update`, `sending`, `pauseSending`, `resumeSending` |
+| `organization` | `get`, `update`, `sending`, `pauseSending`, `resumeSending`, `export`, `erase` |
 | `organizations` | `create`, `get`, `list`, `update`, `delete`, `createApiKey`, `removeDomain`, `sending`, `pauseSending`, `resumeSending` |
 | `stats` | `get` |
 
