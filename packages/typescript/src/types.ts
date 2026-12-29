@@ -448,7 +448,7 @@ export interface Approval {
   agentId: string
   inboxId: string
   status: 'pending' | 'approved' | 'rejected' | 'expired' | 'canceled'
-  why: 'new_recipient' | 'sender_check_failed' | 'sender_not_confirmed' | 'outside_workspace'
+  why: 'new_recipient' | 'sender_check_failed' | 'sender_not_confirmed' | 'outside_workspace' | 'secret_found' | 'data_in_link'
   /** The addresses it was held for */
   recipients: string[]
   /** The agent's own explanation */

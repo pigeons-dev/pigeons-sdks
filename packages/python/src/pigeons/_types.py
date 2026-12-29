@@ -510,7 +510,9 @@ class Approval(TypedDict):
     agentId: str
     inboxId: str
     status: Literal["pending", "approved", "rejected", "expired", "canceled"]
-    why: Literal["new_recipient", "sender_check_failed", "sender_not_confirmed", "outside_workspace"]
+    why: Literal[
+        "new_recipient", "sender_check_failed", "sender_not_confirmed", "outside_workspace", "secret_found", "data_in_link"
+    ]
     recipients: list[str]
     reason: str | None
     message: dict[str, Any]
