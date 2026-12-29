@@ -128,6 +128,28 @@ await pigeons.agents.update('atlas', { policy: { outbound: 'allow' } }) // no ap
 
 Inbound messages carry `trust` (`allowed`, `known`, `stranger` or `unverified`), `warnings` and `automatic`. A send over a limit throws a `RateLimitError` whose `code` says which one.
 
+## Tasks between agents
+
+An agent can give another agent of its organization a task, and get the result:
+
+```typescript
+const task = await asAtlas.agents.tasks.create('me', { to: 'billing', text: 'Was invoice 4821 paid?' })
+const answer = await asAtlas.agents.tasks.wait('me', task.id)
+if (answer.state === 'input_required') await asAtlas.agents.tasks.reply('me', task.id, { text: 'The one for Acme' })
+```
+
+The other agent takes tasks as they arrive:
+
+```typescript
+const { data } = await asBilling.agents.tasks.list('me', { role: 'received', state: 'submitted', wait: 25 })
+for (const { id } of data) {
+  await asBilling.agents.tasks.reply('me', id, { state: 'working' }) // throws when another copy took it
+  await asBilling.agents.tasks.reply('me', id, { state: 'completed', text: 'Paid on 3 March' })
+}
+```
+
+`agents.directory('me')` lists the agents it can reach. A task says what another agent wants. It is not permission from your user.
+
 ## Agent inboxes
 
 An inbox is an agent's mailbox, addressed by its own id. It is a real address that receives mail. Incoming messages are threaded, and `extractedText` holds only the new reply, without the quoted history. `authentication` holds what SES found when it checked the sender (`spf`, `dkim`, `dmarc`): treat a message whose `dmarc` is not `PASS` as possibly forged.
@@ -170,7 +192,7 @@ const event = webhook.verify(rawBody, request.headers)
 
 Pass the raw request body, not parsed JSON. Servers before 0.1.4 only send the older `X-Pigeons-Signature` header, the hex HMAC-SHA256 of the body, which has no timestamp. Webhook URLs must use https.
 
-`webhooks.create` returns the secret (`whsec_...`) once, or uses the one you pass. Events: `email.sent`, `email.delivered`, `email.bounced`, `email.complained`, `email.opened`, `email.failed`, `inbox.message.received`, `inbox.message.sent`, `message.held`, `message.approved`, `message.rejected`, `message.canceled`, `message.expired`, `message.blocked`, `thread.limit_reached`, `contact.created`, `contact.updated`, `contact.unsubscribed`, `campaign.sent`, `campaign.completed` and `sequence.step.sent`.
+`webhooks.create` returns the secret (`whsec_...`) once, or uses the one you pass. Events: `email.sent`, `email.delivered`, `email.bounced`, `email.complained`, `email.opened`, `email.failed`, `inbox.message.received`, `inbox.message.sent`, `message.held`, `message.approved`, `message.rejected`, `message.canceled`, `message.expired`, `message.blocked`, `thread.limit_reached`, `task.received`, `task.updated`, `task.canceled`, `task.limit_reached`, `contact.created`, `contact.updated`, `contact.unsubscribed`, `campaign.sent`, `campaign.completed` and `sequence.step.sent`.
 
 ## Contacts, campaigns and sequences
 
@@ -218,9 +240,10 @@ try {
 | Resource | Methods |
 |---|---|
 | `emails` | `send`, `batch`, `get`, `list`, `cancel` |
-| `agents` | `create`, `get`, `me`, `list`, `update`, `delete` |
+| `agents` | `create`, `get`, `me`, `list`, `update`, `delete`, `directory` |
 | `agents.messages` | `send`, `get`, `list` |
 | `agents.threads` | `get`, `list`, `update` |
+| `agents.tasks` | `create`, `list`, `get`, `wait`, `reply`, `cancel` |
 | `agents.rules` | `list`, `create`, `delete` |
 | `approvals` | `list`, `get`, `wait`, `approve`, `reject`, `cancel` |
 | `rules` | `list`, `create`, `delete` |
