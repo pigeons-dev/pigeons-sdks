@@ -164,6 +164,9 @@ export interface AgentLimits {
   perRecipientPerHour?: number
   newRecipientsPerDay?: number
   turnsPerThreadPerHour?: number
+  messagesPerTask?: number
+  tasksPerAgentPerHour?: number
+  tasksPerHour?: number
 }
 
 export interface Agent {
@@ -754,4 +757,73 @@ export interface PaginatedResponse<T> {
   data: T[]
   has_more: boolean
   next_cursor: string | null
+}
+
+// Tasks between agents
+
+export type TaskState = 'submitted' | 'working' | 'input_required' | 'completed' | 'failed' | 'rejected' | 'canceled'
+
+export interface DirectoryEntry {
+  handle: string
+  name: string
+  description: string | null
+}
+
+export interface TaskMessage {
+  id: string
+  /** `sender` gave the task, `receiver` does it */
+  role: 'sender' | 'receiver'
+  messageId: string | null
+  text: string | null
+  data: Record<string, unknown> | null
+  /** The state this message moved the task to */
+  state: TaskState | null
+  createdAt: string
+}
+
+export interface TaskSummary {
+  id: string
+  organizationId: string
+  /** Groups a task with its follow-ups */
+  contextId: string
+  /** The handle is null once the agent is deleted */
+  from: { id: string; handle: string | null }
+  to: { id: string; handle: string | null }
+  state: TaskState
+  summary: string
+  trust: 'internal'
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Task extends TaskSummary {
+  messages: TaskMessage[]
+}
+
+export interface CreateTaskParams {
+  /** Handle or id of the agent that should do it */
+  to: string
+  text?: string
+  data?: Record<string, unknown>
+  /** Continues an earlier task */
+  contextId?: string
+  /** Your own id for the message, which makes sending it again safe */
+  messageId?: string
+}
+
+export interface ReplyToTaskParams {
+  text?: string
+  data?: Record<string, unknown>
+  state?: 'working' | 'input_required' | 'completed' | 'failed' | 'rejected'
+  messageId?: string
+}
+
+export interface ListTasksParams {
+  role?: 'sent' | 'received'
+  state?: TaskState
+  contextId?: string
+  /** Seconds to wait until there is a task */
+  wait?: number
+  cursor?: string
+  limit?: number
 }

@@ -27,6 +27,13 @@ describe('agents', () => {
   it.each<[string, () => Promise<unknown>, unknown[]]>([
     ['create', () => pigeons.agents.create({ handle: 'atlas', email: 'atlas@example.com' }), ['POST /v1/agents', { handle: 'atlas', email: 'atlas@example.com' }]],
     ['create without a mailbox', () => pigeons.agents.create({ handle: 'atlas', email: null }), ['POST /v1/agents', { handle: 'atlas', email: null }]],
+    ['directory', () => pigeons.agents.directory('me'), ['GET /v1/agents/me/directory']],
+    ['tasks.create', () => pigeons.agents.tasks.create('me', { to: 'billing', text: 'T' }), ['POST /v1/agents/me/tasks', { to: 'billing', text: 'T' }]],
+    ['tasks.list', () => pigeons.agents.tasks.list('me', { role: 'received', state: 'submitted', contextId: 'ctx_1', wait: 20 }), ['GET /v1/agents/me/tasks?role=received&state=submitted&context_id=ctx_1&wait=20']],
+    ['tasks.get', () => pigeons.agents.tasks.get('me', 'tsk_1'), ['GET /v1/agents/me/tasks/tsk_1']],
+    ['tasks.wait', () => pigeons.agents.tasks.wait('me', 'tsk_1'), ['GET /v1/agents/me/tasks/tsk_1?wait=25']],
+    ['tasks.reply', () => pigeons.agents.tasks.reply('me', 'tsk_1', { state: 'completed', text: 'Done' }), ['POST /v1/agents/me/tasks/tsk_1/messages', { state: 'completed', text: 'Done' }]],
+    ['tasks.cancel', () => pigeons.agents.tasks.cancel('me', 'tsk_1'), ['POST /v1/agents/me/tasks/tsk_1/cancel', {}]],
     ['list', () => pigeons.agents.list(), ['GET /v1/agents']],
     ['list by label', () => pigeons.agents.list({ label: 'support', limit: 5 }), ['GET /v1/agents?limit=5&label=support']],
     ['get', () => pigeons.agents.get('atlas'), ['GET /v1/agents/atlas']],

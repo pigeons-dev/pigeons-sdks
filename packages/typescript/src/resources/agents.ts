@@ -1,4 +1,5 @@
 import type { HttpClient } from '../http.js'
+import { AgentTasksResource } from './tasks.js'
 import type {
   Agent,
   CreateAgentParams,
@@ -8,6 +9,7 @@ import type {
   PaginatedResponse,
   SendInboxMessageParams,
   UpdateAgentParams,
+  DirectoryEntry,
 } from '../types.js'
 import { AgentRulesResource } from './approvals.js'
 import { InboxMessagesResource, InboxThreadsResource, setLabels } from './inboxes.js'
@@ -34,11 +36,18 @@ export class AgentsResource {
   public readonly messages: AgentMessagesResource
   public readonly threads: InboxThreadsResource
   public readonly rules: AgentRulesResource
+  public readonly tasks: AgentTasksResource
 
   constructor(private readonly http: HttpClient) {
     this.messages = new AgentMessagesResource(http)
     this.threads = new InboxThreadsResource(http, '/v1/agents')
     this.rules = new AgentRulesResource(http)
+    this.tasks = new AgentTasksResource(http)
+  }
+
+  /** The agents this one can give tasks to. */
+  async directory(agent: string): Promise<{ data: DirectoryEntry[] }> {
+    return this.http.get(`/v1/agents/${agent}/directory`)
   }
 
   async create(params: CreateAgentParams): Promise<Agent> {
