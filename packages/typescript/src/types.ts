@@ -116,6 +116,10 @@ export interface Organization {
   defaultDomain: string | null
   /** Sender for email that does not name one */
   fromEmail: string | null
+  /** Who gets an email with a link when a message waits for approval */
+  approverEmail: string | null
+  /** A line added to email sent with an agent key, such as one saying an AI wrote it */
+  aiNotice: string | null
   metadata: Record<string, unknown> | null
   createdAt: string
   updatedAt: string
@@ -137,12 +141,29 @@ export interface UpdateOrganizationParams {
 export interface UpdateOrganizationSettingsParams {
   defaultDomain?: string | null
   fromEmail?: string | null
+  approverEmail?: string | null
+  aiNotice?: string | null
 }
 
 export interface ListOrganizationsParams {
   cursor?: string
   limit?: number
   externalId?: string
+}
+
+/** What happens when no contact rule matches. */
+export interface AgentPolicy {
+  /** `allow` everyone, labelled by trust, or `rules_only` */
+  inbound?: 'allow' | 'rules_only'
+  /** For the agent's own key: `allow` everyone, `approve_new` holds the first message to someone new, or `rules_only` */
+  outbound?: 'allow' | 'approve_new' | 'rules_only'
+}
+
+/** Limits on what the agent sends with its own key. */
+export interface AgentLimits {
+  perRecipientPerHour?: number
+  newRecipientsPerDay?: number
+  turnsPerThreadPerHour?: number
 }
 
 export interface Agent {
@@ -154,6 +175,8 @@ export interface Agent {
   labels: string[]
   metadata: Record<string, unknown> | null
   status: 'active' | 'paused'
+  policy: Required<AgentPolicy>
+  limits: Required<AgentLimits>
   /** The agent's mailbox, or null when it has none */
   email: { address: string; inboxId: string } | null
   createdAt: string
@@ -169,6 +192,8 @@ export interface CreateAgentParams {
   description?: string
   labels?: string[]
   metadata?: Record<string, unknown>
+  policy?: AgentPolicy
+  limits?: AgentLimits
 }
 
 export interface UpdateAgentParams {
@@ -178,6 +203,9 @@ export interface UpdateAgentParams {
   labels?: string[]
   metadata?: Record<string, unknown>
   status?: 'active' | 'paused'
+  policy?: AgentPolicy
+  /** Changes the ones given. Null goes back to the defaults */
+  limits?: AgentLimits | null
   /** Gives a mailbox to an agent that has none */
   email?: string
 }
@@ -336,7 +364,109 @@ export interface InboxMessage {
     spam?: string
     virus?: string
   }
+  /**
+   * How far the sender of an inbound message can be trusted. `allowed` matches a contact rule, `known` is someone
+   * the agent has written to, `stranger` is anyone else, and `unverified` could not be confirmed as the sender.
+   */
+  trust?: 'allowed' | 'known' | 'stranger' | 'unverified' | null
+  /** Such as `hidden_text`, `invisible_characters`, `reply_to_differs` and `sender_check_failed` */
+  warnings?: string[]
+  /** Sent by a program, such as an out-of-office reply. Do not answer it */
+  automatic?: boolean
+  /** Stopped by a contact rule. Only admin keys see these */
+  blocked?: boolean
   createdAt: string
+}
+
+/** What sending returns when a person has to approve the message first. */
+export interface HeldMessage {
+  status: 'held'
+  approvalId: string
+  /** Why it was held, in a sentence */
+  message: string
+  expiresAt: string
+}
+
+export interface Approval {
+  id: string
+  agentId: string
+  inboxId: string
+  status: 'pending' | 'approved' | 'rejected' | 'expired' | 'canceled'
+  why: 'new_recipient' | 'sender_check_failed'
+  /** The addresses it was held for */
+  recipients: string[]
+  /** The agent's own explanation */
+  reason: string | null
+  message: { to: string[]; cc?: string[]; subject?: string; html?: string; text?: string; inReplyTo?: string }
+  expiresAt: string
+  decidedAt: string | null
+  decidedBy: string | null
+  decisionReason: string | null
+  /** The message that was sent, once approved */
+  messageId: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ApproveParams {
+  /** Never ask about this address, or its whole domain, again */
+  allow?: 'address' | 'domain'
+  /** Changes to make before sending */
+  subject?: string
+  text?: string
+  html?: string
+}
+
+export interface RejectParams {
+  /** The agent can read this */
+  reason?: string
+  /** Block this address, or its whole domain, from now on */
+  block?: 'address' | 'domain'
+}
+
+export interface ListApprovalsParams {
+  cursor?: string
+  limit?: number
+  status?: Approval['status']
+  agent?: string
+}
+
+export interface ContactRule {
+  id: string
+  /** Null for a rule that applies to every agent */
+  agentId: string | null
+  channel: 'email'
+  direction: 'inbound' | 'outbound' | 'both'
+  action: 'allow' | 'block'
+  matchType: 'address' | 'domain'
+  match: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CreateContactRuleParams {
+  action: 'allow' | 'block'
+  /** An address or a domain */
+  match: string
+  direction?: 'inbound' | 'outbound' | 'both'
+}
+
+export interface AuditEntry {
+  id: string
+  /** `key:<id>`, `person:<email>` or `system` */
+  actor: string
+  action: string
+  agentId: string | null
+  target: string | null
+  detail: Record<string, unknown> | null
+  createdAt: string
+}
+
+export interface ListAuditParams {
+  cursor?: string
+  limit?: number
+  agent?: string
+  action?: string
 }
 
 export interface InboxMessageAttachment {
@@ -353,6 +483,11 @@ export interface SendInboxMessageParams {
   text?: string
   inReplyTo?: string
   labels?: string[]
+  cc?: string[]
+  /** Shown to the person who approves the message, if it has to be approved */
+  reason?: string
+  /** Hours to wait for that approval, 72 at most */
+  expiresInHours?: number
 }
 
 export interface ListInboxMessagesParams {
@@ -361,6 +496,8 @@ export interface ListInboxMessagesParams {
   direction?: InboxMessage['direction']
   threadId?: string
   labels?: string[]
+  /** List mail stopped by a contact rule instead. Admin keys only */
+  blocked?: boolean
 }
 
 export interface Thread {
@@ -389,6 +526,8 @@ export interface ListThreadsParams {
 
 export interface Webhook {
   id: string
+  /** Set when it only hears about one agent */
+  agentId?: string | null
   url: string
   events: string[]
   secret?: string
@@ -403,6 +542,20 @@ export interface CreateWebhookParams {
   url: string
   events: string[]
   secret?: string
+  /** Only hear about this agent (handle or id) */
+  agent?: string
+}
+
+export interface WebhookDelivery {
+  id: string
+  webhookId: string
+  eventType: string
+  payload: Record<string, unknown>
+  responseStatus: number | null
+  responseBody: string | null
+  attempts: number
+  nextRetryAt: string | null
+  createdAt: string
 }
 
 export interface UpdateWebhookParams {

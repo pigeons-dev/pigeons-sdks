@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { Pigeons } from '../pigeons.js'
+import { isHeld } from '../resources/approvals.js'
 
 const pigeons = new Pigeons({ baseUrl: 'http://localhost:3891', apiKey: 'pgn_test' })
 
@@ -58,5 +59,42 @@ describe('organizations', () => {
     ['own settings', () => pigeons.organization.update({ defaultDomain: 'example.com' }), ['PATCH /v1/organization', { defaultDomain: 'example.com' }]],
   ])('%s', async (_name, call, expected) => {
     expect(await requestOf(call)).toEqual(expected)
+  })
+})
+
+describe('approvals, rules and the audit log', () => {
+  it.each<[string, () => Promise<unknown>, unknown[]]>([
+    ['pending approvals', () => pigeons.approvals.list({ status: 'pending', agent: 'atlas' }), ['GET /v1/approvals?status=pending&agent=atlas']],
+    ['approve', () => pigeons.approvals.approve('apr_1', { allow: 'domain' }), ['POST /v1/approvals/apr_1/approve', { allow: 'domain' }]],
+    ['reject', () => pigeons.approvals.reject('apr_1', { reason: 'No' }), ['POST /v1/approvals/apr_1/reject', { reason: 'No' }]],
+    ['cancel', () => pigeons.approvals.cancel('apr_1'), ['POST /v1/approvals/apr_1/cancel', {}]],
+    ['agent rule', () => pigeons.agents.rules.create('atlas', { action: 'allow', match: 'example.com' }), ['POST /v1/agents/atlas/rules', { action: 'allow', match: 'example.com' }]],
+    ['agent rules', () => pigeons.agents.rules.list('me'), ['GET /v1/agents/me/rules']],
+    ['delete an agent rule', () => pigeons.agents.rules.delete('atlas', 'rul_1'), ['DELETE /v1/agents/atlas/rules/rul_1']],
+    ['organization rule', () => pigeons.rules.create({ action: 'block', match: 'a@example.com' }), ['POST /v1/rules', { action: 'block', match: 'a@example.com' }]],
+    ['audit', () => pigeons.audit.list({ agent: 'atlas' }), ['GET /v1/audit?agent=atlas']],
+    ['blocked mail', () => pigeons.agents.messages.list('atlas', { blocked: true }), ['GET /v1/agents/atlas/messages?blocked=true']],
+    ['deliveries', () => pigeons.webhooks.deliveries('whk_1'), ['GET /v1/webhooks/whk_1/deliveries']],
+    ['replay', () => pigeons.webhooks.replay('whk_1', 'wdl_1'), ['POST /v1/webhooks/whk_1/deliveries/wdl_1/replay', {}]],
+  ])('%s', async (_name, call, expected) => {
+    expect(await requestOf(call)).toEqual(expected)
+  })
+
+  it('waits until there is a decision', async () => {
+    const answers = ['pending', 'pending', 'approved']
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ status: answers.shift() })))
+    expect((await pigeons.approvals.wait('apr_1')).status).toBe('approved')
+    expect(fetch).toHaveBeenCalledTimes(3)
+    expect(String(fetch.mock.calls[0][0])).toContain('/v1/approvals/apr_1?wait=25')
+  })
+
+  it('stops waiting when the time is up', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ status: 'pending' })))
+    expect((await pigeons.approvals.wait('apr_1', { timeoutMs: 0 })).status).toBe('pending')
+  })
+
+  it('tells a held message from a sent one', () => {
+    expect(isHeld({ status: 'held', approvalId: 'apr_1', message: '', expiresAt: '' })).toBe(true)
+    expect(isHeld({ id: 'imsg_1' } as any)).toBe(false)
   })
 })

@@ -4,6 +4,7 @@ import { DomainsResource } from './resources/domains.js'
 import { ApiKeysResource } from './resources/api-keys.js'
 import { TemplatesResource } from './resources/templates.js'
 import { ContactsResource } from './resources/contacts.js'
+import { ApprovalsResource, AuditResource, RulesResource } from './resources/approvals.js'
 import { AgentsResource } from './resources/agents.js'
 import { OrganizationResource, OrganizationsResource } from './resources/organizations.js'
 import { InboxesResource } from './resources/inboxes.js'
@@ -22,6 +23,9 @@ export class Pigeons {
   private readonly http: HttpClient
 
   public readonly agents: AgentsResource
+  public readonly approvals: ApprovalsResource
+  public readonly rules: RulesResource
+  public readonly audit: AuditResource
   public readonly emails: EmailsResource
   public readonly domains: DomainsResource
   public readonly apiKeys: ApiKeysResource
@@ -55,6 +59,9 @@ export class Pigeons {
     this.http = new HttpClient(baseUrl.replace(/\/+$/, ''), apiKey)
 
     this.agents = new AgentsResource(this.http)
+    this.approvals = new ApprovalsResource(this.http)
+    this.rules = new RulesResource(this.http)
+    this.audit = new AuditResource(this.http)
     this.emails = new EmailsResource(this.http)
     this.domains = new DomainsResource(this.http)
     this.apiKeys = new ApiKeysResource(this.http)

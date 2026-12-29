@@ -2,12 +2,14 @@ import type { HttpClient } from '../http.js'
 import type {
   Agent,
   CreateAgentParams,
+  HeldMessage,
   InboxMessage,
   ListAgentsParams,
   PaginatedResponse,
   SendInboxMessageParams,
   UpdateAgentParams,
 } from '../types.js'
+import { AgentRulesResource } from './approvals.js'
 import { InboxMessagesResource, InboxThreadsResource, setLabels } from './inboxes.js'
 
 export class AgentMessagesResource extends InboxMessagesResource {
@@ -15,9 +17,12 @@ export class AgentMessagesResource extends InboxMessagesResource {
     super(http, '/v1/agents')
   }
 
-  /** Sends an email as the agent. */
-  send(agent: string, params: SendInboxMessageParams): Promise<InboxMessage> {
-    return this.create(agent, params)
+  /**
+   * Sends an email as the agent. With the agent's own key, a message to someone new can be held until a person
+   * approves it: check the result with `isHeld`, and wait with `approvals.wait`.
+   */
+  send(agent: string, params: SendInboxMessageParams): Promise<InboxMessage | HeldMessage> {
+    return this.http.post<InboxMessage | HeldMessage>(`/v1/agents/${agent}/messages`, params)
   }
 }
 
@@ -28,10 +33,12 @@ export class AgentMessagesResource extends InboxMessagesResource {
 export class AgentsResource {
   public readonly messages: AgentMessagesResource
   public readonly threads: InboxThreadsResource
+  public readonly rules: AgentRulesResource
 
   constructor(private readonly http: HttpClient) {
     this.messages = new AgentMessagesResource(http)
     this.threads = new InboxThreadsResource(http, '/v1/agents')
+    this.rules = new AgentRulesResource(http)
   }
 
   async create(params: CreateAgentParams): Promise<Agent> {

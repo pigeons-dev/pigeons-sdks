@@ -24,7 +24,7 @@ export function setLabels(searchParams: URLSearchParams, labels?: string[]) {
 /** Messages of a mailbox. `base` is where the mailbox is addressed: by inbox id, or by agent. */
 export class InboxMessagesResource {
   constructor(
-    private readonly http: HttpClient,
+    protected readonly http: HttpClient,
     private readonly base: '/v1/inboxes' | '/v1/agents' = '/v1/inboxes',
   ) {}
 
@@ -34,6 +34,7 @@ export class InboxMessagesResource {
     if (params?.limit) searchParams.set('limit', String(params.limit))
     if (params?.direction) searchParams.set('direction', params.direction)
     if (params?.threadId) searchParams.set('thread_id', params.threadId)
+    if (params?.blocked) searchParams.set('blocked', 'true')
     setLabels(searchParams, params?.labels)
 
     const query = searchParams.toString()

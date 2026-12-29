@@ -1,5 +1,6 @@
 export { Pigeons } from './pigeons.js'
 export type { PigeonsConfig } from './pigeons.js'
+export { ApprovalsResource, RulesResource, AgentRulesResource, AuditResource, isHeld } from './resources/approvals.js'
 export { AgentsResource, AgentMessagesResource } from './resources/agents.js'
 export { OrganizationResource, OrganizationsResource } from './resources/organizations.js'
 export { EmailsResource } from './resources/emails.js'
@@ -28,6 +29,18 @@ export type {
   CreateAgentParams,
   UpdateAgentParams,
   ListAgentsParams,
+  AgentPolicy,
+  AgentLimits,
+  Approval,
+  ApproveParams,
+  RejectParams,
+  ListApprovalsParams,
+  HeldMessage,
+  ContactRule,
+  CreateContactRuleParams,
+  AuditEntry,
+  ListAuditParams,
+  WebhookDelivery,
   Organization,
   CreateOrganizationParams,
   UpdateOrganizationParams,
