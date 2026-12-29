@@ -77,3 +77,22 @@ def test_refuses_a_delivery_sent_again_later_or_from_the_future(at):
     assert verify_webhook(BODY, headers(SIGNATURE), SECRET, tolerance_seconds=600)
     with pytest.raises(WebhookVerificationError):
         verify_webhook(BODY, headers(SIGNATURE, **{"webhook-timestamp": "1e9"}), SECRET)
+
+
+@pytest.mark.parametrize(
+    ("body", "given"),
+    [
+        (b"\xff\xfe not text \x80", headers(SIGNATURE)),
+        (BODY, {**headers(SIGNATURE), "webhook-timestamp": "9" * 5000}),
+        (BODY, {**headers(SIGNATURE), "webhook-timestamp": "\u0661\u0668\u0660\u0660\u0660\u0660\u0660\u0660\u0660\u0660"}),
+        (BODY, {**headers(SIGNATURE), "webhook-signature": 12345}),
+        (BODY, {**headers(SIGNATURE), "webhook-id": ["wdl_1", "wdl_2"], "webhook-timestamp": None}),
+    ],
+)
+def test_whatever_a_stranger_sends_is_refused_as_a_bad_delivery_and_never_another_error(at, body, given):
+    with pytest.raises(WebhookVerificationError):
+        verify_webhook(body, given, SECRET)
+
+
+def test_checks_the_bytes_that_arrived(at):
+    assert verify_webhook(BODY.encode(), headers(SIGNATURE), SECRET)["event"] == "email.sent"

@@ -22,10 +22,13 @@ export interface VerifyWebhookOptions {
   toleranceSeconds?: number
 }
 
+/** A stranger writes these. Anything that is not text counts as missing */
+const text = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined)
+
 function header(headers: WebhookHeaders, name: string): string | undefined {
-  if (typeof (headers as { get?: unknown }).get === 'function') return (headers as { get(name: string): string | null }).get(name) ?? undefined
+  if (typeof (headers as { get?: unknown }).get === 'function') return text((headers as { get(name: string): string | null }).get(name))
   for (const [key, value] of Object.entries(headers as Record<string, string | string[] | undefined>)) {
-    if (key.toLowerCase() === name) return Array.isArray(value) ? value[0] : value
+    if (key.toLowerCase() === name) return text(Array.isArray(value) ? value[0] : value)
   }
   return undefined
 }
@@ -69,14 +72,18 @@ export async function verifyWebhook<Data = Record<string, unknown>>(
   const secrets = (Array.isArray(secret) ? secret : [secret]).filter(Boolean)
   if (secrets.length === 0) throw new WebhookVerificationError('No secret was given to check the signature with', 'missing_secret')
 
-  const sentAt = /^\d+$/.test(timestamp) ? Number(timestamp) : NaN
+  const sentAt = /^[0-9]{1,12}$/.test(timestamp) ? Number(timestamp) : NaN
   const tolerance = options.toleranceSeconds ?? 300
   if (!Number.isFinite(sentAt) || Math.abs(Date.now() / 1000 - sentAt) > tolerance) {
     throw new WebhookVerificationError('The delivery is too old, or its time is not valid', 'timestamp_out_of_range')
   }
 
-  const text = typeof body === 'string' ? body : new TextDecoder().decode(body)
-  const signed = new TextEncoder().encode(`${id}.${timestamp}.${text}`)
+  // The signature is over the bytes that arrived, whatever they are
+  const raw = typeof body === 'string' ? new TextEncoder().encode(body) : body
+  const start = new TextEncoder().encode(`${id}.${timestamp}.`)
+  const signed = new Uint8Array(start.length + raw.length)
+  signed.set(start)
+  signed.set(raw, start.length)
   const given = signatures
     .split(' ')
     .filter((entry) => entry.startsWith('v1,'))
@@ -98,7 +105,7 @@ export async function verifyWebhook<Data = Record<string, unknown>>(
   if (!valid) throw new WebhookVerificationError('The signature does not match', 'invalid_signature')
 
   try {
-    return JSON.parse(text) as WebhookEvent<Data>
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw)) as WebhookEvent<Data>
   } catch {
     throw new WebhookVerificationError('The body is not JSON', 'invalid_body')
   }

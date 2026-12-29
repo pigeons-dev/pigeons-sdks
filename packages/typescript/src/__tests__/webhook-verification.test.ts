@@ -45,6 +45,17 @@ describe('verifyWebhook', () => {
     await expect(verify()).rejects.toBeInstanceOf(WebhookVerificationError)
   })
 
+  it.each<[string, string | Uint8Array, Record<string, unknown>]>([
+    ['bytes that are not text', new Uint8Array([0xff, 0xfe, 0x20, 0x80]), headers(VECTORS[0].signature)],
+    ['a time of thousands of digits', body, headers(VECTORS[0].signature, { 'webhook-timestamp': '9'.repeat(5000) })],
+    ['a number for a signature', body, { ...headers(VECTORS[0].signature), 'webhook-signature': 12345 }],
+    ['empty lists for headers', body, { 'webhook-id': [], 'webhook-timestamp': [], 'webhook-signature': [] }],
+    ['an object for a header', body, { ...headers(VECTORS[0].signature), 'webhook-id': { toString: () => 'wdl_1' } }],
+  ])('refuses %s as a bad delivery, and never with another error', async (_what, sent, given) => {
+    at(1800000060)
+    await expect(verifyWebhook(sent, given as never, VECTORS[0].secret)).rejects.toBeInstanceOf(WebhookVerificationError)
+  })
+
   it('refuses a delivery that is sent again later, or that claims to be from the future', async () => {
     at(1800000000 + 301)
     await expect(verifyWebhook(body, headers(VECTORS[0].signature), VECTORS[0].secret)).rejects.toMatchObject({ code: 'timestamp_out_of_range' })

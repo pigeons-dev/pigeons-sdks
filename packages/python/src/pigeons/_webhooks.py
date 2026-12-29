@@ -26,7 +26,9 @@ class WebhookVerificationError(PigeonsError):
 def _header(headers: Mapping[str, Any], name: str) -> str | None:
     for key, value in headers.items():
         if str(key).lower() == name:
-            return value[0] if isinstance(value, (list, tuple)) else value
+            first = value[0] if isinstance(value, (list, tuple)) and value else value
+            # A stranger writes these. Anything that is not text counts as missing
+            return first if isinstance(first, str) else None
     return None
 
 
@@ -62,11 +64,12 @@ def verify_webhook(
     if not secrets:
         raise WebhookVerificationError("No secret was given to check the signature with", "missing_secret")
 
-    if not re.fullmatch(r"\d+", timestamp) or abs(time.time() - int(timestamp)) > tolerance_seconds:
+    if not re.fullmatch(r"[0-9]{1,12}", timestamp) or abs(time.time() - int(timestamp)) > tolerance_seconds:
         raise WebhookVerificationError("The delivery is too old, or its time is not valid", "timestamp_out_of_range")
 
-    text = body.decode() if isinstance(body, (bytes, bytearray)) else body
-    signed = f"{message_id}.{timestamp}.{text}".encode()
+    # The signature is over the bytes that arrived, whatever they are
+    raw = bytes(body) if isinstance(body, (bytes, bytearray)) else body.encode()
+    signed = f"{message_id}.{timestamp}.".encode() + raw
     given: list[bytes] = []
     for entry in signatures.split(" "):
         if not entry.startswith("v1,"):
@@ -87,6 +90,6 @@ def verify_webhook(
         raise WebhookVerificationError("The signature does not match", "invalid_signature")
 
     try:
-        return json.loads(text)
+        return json.loads(raw)
     except ValueError as err:
         raise WebhookVerificationError("The body is not JSON", "invalid_body") from err
