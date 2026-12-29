@@ -6,6 +6,7 @@ import type {
   ListOrganizationsParams,
   Organization,
   PaginatedResponse,
+  SendingStatus,
   UpdateOrganizationParams,
   UpdateOrganizationSettingsParams,
 } from '../types.js'
@@ -47,6 +48,21 @@ export class OrganizationsResource {
     return this.http.post<ApiKey & { key: string }>(path`/v1/organizations/${id}/api-keys`, params)
   }
 
+  /** Whether the organization may send email, and how much of its mail bounced or was reported as spam. */
+  async sending(id: string): Promise<SendingStatus> {
+    return this.http.get<SendingStatus>(path`/v1/organizations/${id}/sending`)
+  }
+
+  /** Stops all email the organization sends. Its keys go on working. */
+  async pauseSending(id: string): Promise<SendingStatus> {
+    return this.http.post<SendingStatus>(path`/v1/organizations/${id}/sending/pause`, {})
+  }
+
+  /** Lets a paused organization send again. Its bounces and complaints are counted afresh. */
+  async resumeSending(id: string): Promise<SendingStatus> {
+    return this.http.post<SendingStatus>(path`/v1/organizations/${id}/sending/resume`, {})
+  }
+
   /** Takes a domain away from the organization. */
   async removeDomain(id: string, domain: string): Promise<{ domain: string; deleted: boolean }> {
     return this.http.delete<{ domain: string; deleted: boolean }>(path`/v1/organizations/${id}/domains/${domain}`)
@@ -64,5 +80,19 @@ export class OrganizationResource {
   /** Sets the domain new agents get their address on, and the default sender. */
   async update(params: UpdateOrganizationSettingsParams): Promise<Organization> {
     return this.http.patch<Organization>('/v1/organization', params)
+  }
+
+  /** Whether the organization may send email, its daily limit, and how its mail has fared. Needs an admin key. */
+  async sending(): Promise<SendingStatus> {
+    return this.http.get<SendingStatus>('/v1/organization/sending')
+  }
+
+  /** Stops all email the organization sends. On a server with several organizations only the platform key can, see `organizations.pauseSending`. */
+  async pauseSending(): Promise<SendingStatus> {
+    return this.http.post<SendingStatus>('/v1/organization/sending/pause', {})
+  }
+
+  async resumeSending(): Promise<SendingStatus> {
+    return this.http.post<SendingStatus>('/v1/organization/sending/resume', {})
   }
 }

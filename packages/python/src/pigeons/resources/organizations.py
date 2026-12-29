@@ -10,6 +10,7 @@ from .._types import (
     ListOrganizationsParams,
     Organization,
     PaginatedResponse,
+    SendingStatus,
     UpdateOrganizationParams,
     UpdateOrganizationSettingsParams,
 )
@@ -50,6 +51,18 @@ class Organizations:
         """Another admin key for the organization, for when its keys are lost."""
         return self._http.post(route("/v1/organizations/{}/api-keys", id), json={"name": name})
 
+    def sending(self, id: str) -> SendingStatus:
+        """Whether the organization may send email, and how much of its mail bounced or was reported as spam."""
+        return self._http.get(route("/v1/organizations/{}/sending", id))
+
+    def pause_sending(self, id: str) -> SendingStatus:
+        """Stops all email the organization sends. Its keys go on working."""
+        return self._http.post(route("/v1/organizations/{}/sending/pause", id), json={})
+
+    def resume_sending(self, id: str) -> SendingStatus:
+        """Lets a paused organization send again. Its bounces and complaints are counted afresh."""
+        return self._http.post(route("/v1/organizations/{}/sending/resume", id), json={})
+
     def remove_domain(self, id: str, domain: str) -> dict:
         """Takes a domain away from the organization."""
         return self._http.delete(route("/v1/organizations/{}/domains/{}", id, domain))
@@ -67,3 +80,14 @@ class OwnOrganization:
     def update(self, params: UpdateOrganizationSettingsParams) -> Organization:
         """Sets the domain new agents get their address on, and the default sender."""
         return self._http.patch("/v1/organization", json=dict(params))
+
+    def sending(self) -> SendingStatus:
+        """Whether the organization may send email, its daily limit, and how its mail has fared. Needs an admin key."""
+        return self._http.get("/v1/organization/sending")
+
+    def pause_sending(self) -> SendingStatus:
+        """Stops all email the organization sends. With several organizations on a server only the platform key can."""
+        return self._http.post("/v1/organization/sending/pause", json={})
+
+    def resume_sending(self) -> SendingStatus:
+        return self._http.post("/v1/organization/sending/resume", json={})

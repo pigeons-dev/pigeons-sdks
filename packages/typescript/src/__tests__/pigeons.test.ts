@@ -107,3 +107,31 @@ describe('an id that is not an id', () => {
     spy.mockRestore()
   })
 })
+
+describe('suppressions and sending', () => {
+  const pigeons = new Pigeons({ baseUrl: 'http://localhost:3891', apiKey: 'pgn_test' })
+
+  it.each<[string, () => Promise<unknown>, string, unknown?]>([
+    ['list', () => pigeons.suppressions.list({ reason: 'bounce', limit: 5 }), 'GET /v1/suppressions?limit=5&reason=bounce'],
+    ['add', () => pigeons.suppressions.add({ address: 'a@b.example', note: 'Asked' }), 'POST /v1/suppressions', { address: 'a@b.example', note: 'Asked' }],
+    ['get', () => pigeons.suppressions.get('a+b@b.example'), 'GET /v1/suppressions/a%2Bb%40b.example'],
+    ['remove', () => pigeons.suppressions.remove('sup_1'), 'DELETE /v1/suppressions/sup_1'],
+    ['own status', () => pigeons.organization.sending(), 'GET /v1/organization/sending'],
+    ['own pause', () => pigeons.organization.pauseSending(), 'POST /v1/organization/sending/pause', {}],
+    ['own resume', () => pigeons.organization.resumeSending(), 'POST /v1/organization/sending/resume', {}],
+    ['status of one', () => pigeons.organizations.sending('org_1'), 'GET /v1/organizations/org_1/sending'],
+    ['pause one', () => pigeons.organizations.pauseSending('org_1'), 'POST /v1/organizations/org_1/sending/pause', {}],
+    ['resume one', () => pigeons.organizations.resumeSending('org_1'), 'POST /v1/organizations/org_1/sending/resume', {}],
+    ['limit of one', () => pigeons.organizations.update('org_1', { dailyRecipientLimit: null }), 'PATCH /v1/organizations/org_1', { dailyRecipientLimit: null }],
+  ])('%s', async (_what, call, request, body) => {
+    let seen: unknown[] = []
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = new URL(String(input))
+      seen = [`${init?.method} ${url.pathname}${url.search}`, ...(init?.body ? [JSON.parse(String(init.body))] : [])]
+      return new Response('{}', { status: 200 })
+    })
+    await call()
+    spy.mockRestore()
+    expect(seen).toEqual(body === undefined ? [request] : [request, body])
+  })
+})

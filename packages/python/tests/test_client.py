@@ -408,6 +408,17 @@ RULE = {"action": "allow", "match": "example.com"}
 MAIL = {"to": "user@example.com", "subject": "Hi", "text": "Hello"}
 
 REQUESTS = [
+    (lambda p: p.suppressions.list({"reason": "bounce", "limit": 5}), "GET", "/v1/suppressions?limit=5&reason=bounce", None),
+    (lambda p: p.suppressions.add({"address": "a@b.example", "note": "Asked"}), "POST", "/v1/suppressions", {"address": "a@b.example", "note": "Asked"}),
+    (lambda p: p.suppressions.get("sup_1"), "GET", "/v1/suppressions/sup_1", None),
+    (lambda p: p.suppressions.remove("sup_1"), "DELETE", "/v1/suppressions/sup_1", None),
+    (lambda p: p.organization.sending(), "GET", "/v1/organization/sending", None),
+    (lambda p: p.organization.pause_sending(), "POST", "/v1/organization/sending/pause", {}),
+    (lambda p: p.organization.resume_sending(), "POST", "/v1/organization/sending/resume", {}),
+    (lambda p: p.organizations.sending("org_1"), "GET", "/v1/organizations/org_1/sending", None),
+    (lambda p: p.organizations.pause_sending("org_1"), "POST", "/v1/organizations/org_1/sending/pause", {}),
+    (lambda p: p.organizations.resume_sending("org_1"), "POST", "/v1/organizations/org_1/sending/resume", {}),
+    (lambda p: p.organizations.update("org_1", {"dailyRecipientLimit": None}), "PATCH", "/v1/organizations/org_1", {"dailyRecipientLimit": None}),
     (lambda p: p.agents.create({"handle": "atlas", "email": None}), "POST", "/v1/agents", {"handle": "atlas", "email": None}),
     (lambda p: p.agents.list({"label": "support", "limit": 5}), "GET", "/v1/agents?limit=5&label=support", None),
     (lambda p: p.agents.get("atlas"), "GET", "/v1/agents/atlas", None),

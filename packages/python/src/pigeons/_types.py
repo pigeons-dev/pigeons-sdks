@@ -144,9 +144,63 @@ class Organization(TypedDict):
     fromEmail: str | None
     approverEmail: str | None
     aiNotice: str | None
+    # "paused" means nothing it sends goes out, see organization.sending()
+    sendingStatus: Literal["active", "paused"]
+    # Recipients outside its own domains that it may write to in a day. None is no limit. Only the platform key sets it
+    dailyRecipientLimit: int | None
     metadata: dict[str, Any] | None
     createdAt: str
     updatedAt: str
+
+
+class SendingToday(TypedDict):
+    recipients: int
+    outsideRecipients: int
+
+
+class SendingLastDays(TypedDict):
+    days: int
+    recipients: int
+    bounces: int
+    complaints: int
+    bounceRate: float
+    complaintRate: float
+
+
+class SendingStatus(TypedDict):
+    """Whether an organization may send email, and how its mail has fared."""
+
+    status: Literal["active", "paused"]
+    # "bounce_rate" and "complaint_rate" are pauses the server made by itself
+    pausedReason: Literal["bounce_rate", "complaint_rate", "operator"] | None
+    pausedAt: str | None
+    dailyRecipientLimit: int | None
+    today: SendingToday
+    # Counted since sending was last resumed
+    lastDays: SendingLastDays
+    # Rates are shares between 0 and 1
+    thresholds: dict[str, Any]
+
+
+class Suppression(TypedDict):
+    id: str
+    organizationId: str
+    address: str
+    # "bounce": the address does not exist. "complaint": its owner reported a message as spam. "manual": an operator added it
+    reason: Literal["bounce", "complaint", "manual"]
+    detail: str | None
+    createdAt: str
+
+
+class AddSuppressionParams(TypedDict):
+    address: str
+    note: NotRequired[str]
+
+
+class ListSuppressionsParams(TypedDict, total=False):
+    cursor: str
+    limit: int
+    reason: Literal["bounce", "complaint", "manual"]
 
 
 class CreatedOrganization(Organization):
@@ -157,12 +211,15 @@ class CreateOrganizationParams(TypedDict):
     name: str
     externalId: NotRequired[str]
     metadata: NotRequired[dict[str, Any]]
+    # Left out, a new organization may write to 200 recipients outside its own domains in a day. None is no limit
+    dailyRecipientLimit: NotRequired[int | None]
 
 
 class UpdateOrganizationParams(TypedDict):
     name: NotRequired[str]
     status: NotRequired[Literal["active", "suspended"]]
     metadata: NotRequired[dict[str, Any]]
+    dailyRecipientLimit: NotRequired[int | None]
 
 
 class UpdateOrganizationSettingsParams(TypedDict):
@@ -193,6 +250,9 @@ class AgentLimits(TypedDict):
     messagesPerTask: NotRequired[int]
     tasksPerAgentPerHour: NotRequired[int]
     tasksPerHour: NotRequired[int]
+    # Everything the agent sends, by email and, counted apart, in Slack
+    messagesPerHour: NotRequired[int]
+    messagesPerDay: NotRequired[int]
 
 
 class AgentMailbox(TypedDict):
@@ -419,6 +479,11 @@ class InboxMessage(TypedDict):
     # Such as "hidden_text", "invisible_characters", "reply_to_differs", "sender_check_failed" and "truncated"
     # (only the first megabyte of the text or the HTML is kept)
     warnings: NotRequired[list[str]]
+    # What became of a message that was sent. Empty until SES reports it
+    deliveryStatus: NotRequired[Literal["delivered", "bounced", "complained"] | None]
+    deliveryUpdatedAt: NotRequired[str | None]
+    # The recipients that did not get it, or that reported it as spam
+    failedRecipients: NotRequired[list[str] | None]
     # Sent by a program, such as an out-of-office reply. Do not answer it
     automatic: NotRequired[bool]
     # Stopped by a contact rule. Only admin keys see these

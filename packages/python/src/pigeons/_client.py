@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 
 from ._http import HttpClient
-from .resources import Agents, Approvals, Audit, Rules, Organizations, OwnOrganization, Emails, Domains, ApiKeys, Templates, Contacts, Inboxes, Webhooks, Campaigns, Sequences, Topics, Stats
+from .resources import Agents, Approvals, Audit, Rules, Organizations, OwnOrganization, Emails, Domains, ApiKeys, Templates, Contacts, Suppressions, Inboxes, Webhooks, Campaigns, Sequences, Topics, Stats
 
 
 class Pigeons:
@@ -31,6 +31,7 @@ class Pigeons:
         self.api_keys = ApiKeys(self._http)
         self.templates = Templates(self._http)
         self.contacts = Contacts(self._http)
+        self.suppressions = Suppressions(self._http)
         self.inboxes = Inboxes(self._http)
         self.webhooks = Webhooks(self._http)
         self.campaigns = Campaigns(self._http)

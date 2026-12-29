@@ -4,6 +4,7 @@ from .api_keys import ApiKeys
 from .approvals import AgentRules, Approvals, Audit, Rules
 from .campaigns import Campaigns
 from .contacts import Contacts
+from .suppressions import Suppressions
 from .domains import Domains
 from .emails import Emails
 from .inboxes import Inboxes, InboxMessages, InboxThreads
@@ -28,6 +29,7 @@ __all__ = [
     "Audit",
     "Campaigns",
     "Contacts",
+    "Suppressions",
     "Domains",
     "Emails",
     "InboxMessages",

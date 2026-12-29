@@ -120,9 +120,49 @@ export interface Organization {
   approverEmail: string | null
   /** A line added to email sent with an agent key, such as one saying an AI wrote it */
   aiNotice: string | null
+  /** `paused` means nothing it sends goes out, see `organization.sending()` */
+  sendingStatus: 'active' | 'paused'
+  /** Recipients outside its own domains that it may write to in a day. `null` is no limit. Only the platform key sets it */
+  dailyRecipientLimit: number | null
   metadata: Record<string, unknown> | null
   createdAt: string
   updatedAt: string
+}
+
+/** Whether an organization may send email, and how its mail has fared. */
+export interface SendingStatus {
+  status: 'active' | 'paused'
+  /** `bounce_rate` and `complaint_rate` are pauses the server made by itself */
+  pausedReason: 'bounce_rate' | 'complaint_rate' | 'operator' | null
+  pausedAt: string | null
+  dailyRecipientLimit: number | null
+  today: { recipients: number; outsideRecipients: number }
+  /** Counted since sending was last resumed, over at most `days` days */
+  lastDays: { days: number; recipients: number; bounces: number; complaints: number; bounceRate: number; complaintRate: number }
+  /** Rates are shares between 0 and 1. Nothing is judged before `minimumRecipients` were written to */
+  thresholds: { minimumRecipients: number; bounceRate: { warn: number; pause: number }; complaintRate: { warn: number; pause: number } }
+}
+
+export interface Suppression {
+  id: string
+  organizationId: string
+  address: string
+  /** `bounce`: the address does not exist. `complaint`: its owner reported a message as spam. `manual`: an operator added it */
+  reason: 'bounce' | 'complaint' | 'manual'
+  /** What the receiving server said about a bounce, or the operator's note */
+  detail: string | null
+  createdAt: string
+}
+
+export interface AddSuppressionParams {
+  address: string
+  note?: string
+}
+
+export interface ListSuppressionsParams {
+  cursor?: string
+  limit?: number
+  reason?: Suppression['reason']
 }
 
 export interface CreateOrganizationParams {
@@ -130,12 +170,15 @@ export interface CreateOrganizationParams {
   /** Your own id for it. Creating a second one with the same id fails with 409 */
   externalId?: string
   metadata?: Record<string, unknown>
+  /** Left out, a new organization may write to 200 recipients outside its own domains in a day. `null` is no limit */
+  dailyRecipientLimit?: number | null
 }
 
 export interface UpdateOrganizationParams {
   name?: string
   status?: 'active' | 'suspended'
   metadata?: Record<string, unknown>
+  dailyRecipientLimit?: number | null
 }
 
 export interface UpdateOrganizationSettingsParams {
@@ -167,6 +210,9 @@ export interface AgentLimits {
   messagesPerTask?: number
   tasksPerAgentPerHour?: number
   tasksPerHour?: number
+  /** Everything the agent sends, by email and, counted apart, in Slack */
+  messagesPerHour?: number
+  messagesPerDay?: number
 }
 
 export interface Agent {
@@ -376,6 +422,11 @@ export interface InboxMessage {
   trust?: 'allowed' | 'known' | 'stranger' | 'unverified' | null
   /** Such as `hidden_text`, `invisible_characters`, `reply_to_differs`, `sender_check_failed` and `truncated` (only the first megabyte of the text or the HTML is kept) */
   warnings?: string[]
+  /** What became of a message that was sent: `delivered`, `bounced` or `complained`. Empty until SES reports it */
+  deliveryStatus?: 'delivered' | 'bounced' | 'complained' | null
+  deliveryUpdatedAt?: string | null
+  /** The recipients that did not get it, or that reported it as spam */
+  failedRecipients?: string[] | null
   /** Sent by a program, such as an out-of-office reply. Do not answer it */
   automatic?: boolean
   /** Stopped by a contact rule. Only admin keys see these */

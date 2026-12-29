@@ -4,6 +4,7 @@ import { DomainsResource } from './resources/domains.js'
 import { ApiKeysResource } from './resources/api-keys.js'
 import { TemplatesResource } from './resources/templates.js'
 import { ContactsResource } from './resources/contacts.js'
+import { SuppressionsResource } from './resources/suppressions.js'
 import { ApprovalsResource, AuditResource, RulesResource } from './resources/approvals.js'
 import { AgentsResource } from './resources/agents.js'
 import { OrganizationResource, OrganizationsResource } from './resources/organizations.js'
@@ -31,6 +32,7 @@ export class Pigeons {
   public readonly apiKeys: ApiKeysResource
   public readonly templates: TemplatesResource
   public readonly contacts: ContactsResource
+  public readonly suppressions: SuppressionsResource
   public readonly inboxes: InboxesResource
   public readonly webhooks: WebhooksResource
   public readonly campaigns: CampaignsResource
@@ -67,6 +69,7 @@ export class Pigeons {
     this.apiKeys = new ApiKeysResource(this.http)
     this.templates = new TemplatesResource(this.http)
     this.contacts = new ContactsResource(this.http)
+    this.suppressions = new SuppressionsResource(this.http)
     this.inboxes = new InboxesResource(this.http)
     this.webhooks = new WebhooksResource(this.http)
     this.campaigns = new CampaignsResource(this.http)
