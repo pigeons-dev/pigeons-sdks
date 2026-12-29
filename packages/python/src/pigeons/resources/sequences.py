@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from urllib.parse import urlencode
 
-from .._http import HttpClient
+from .._http import HttpClient, route
 from .._types import (
     Sequence,
     CreateSequenceParams,
@@ -21,7 +21,7 @@ class Sequences:
         return self._http.post("/v1/sequences", json=dict(params))
 
     def get(self, id: str) -> Sequence:
-        return self._http.get(f"/v1/sequences/{id}")
+        return self._http.get(route("/v1/sequences/{}", id))
 
     def list(self, params: ListSequencesParams | None = None) -> PaginatedResponse[Sequence]:
         qs: dict[str, str] = {}
@@ -36,16 +36,16 @@ class Sequences:
         return self._http.get(path)
 
     def update(self, id: str, params: UpdateSequenceParams) -> Sequence:
-        return self._http.patch(f"/v1/sequences/{id}", json=dict(params))
+        return self._http.patch(route("/v1/sequences/{}", id), json=dict(params))
 
     def activate(self, id: str) -> Sequence:
-        return self._http.post(f"/v1/sequences/{id}/activate", json={})
+        return self._http.post(route("/v1/sequences/{}/activate", id), json={})
 
     def pause(self, id: str) -> Sequence:
-        return self._http.post(f"/v1/sequences/{id}/pause", json={})
+        return self._http.post(route("/v1/sequences/{}/pause", id), json={})
 
     def enroll(self, id: str, contact_id: str) -> SequenceEnrollment:
-        return self._http.post(f"/v1/sequences/{id}/enroll", json={"contactId": contact_id})
+        return self._http.post(route("/v1/sequences/{}/enroll", id), json={"contactId": contact_id})
 
     def enrollments(
         self,
@@ -62,7 +62,7 @@ class Sequences:
             qs["limit"] = str(limit)
         if status:
             qs["status"] = status
-        path = f"/v1/sequences/{id}/enrollments"
+        path = route("/v1/sequences/{}/enrollments", id)
         if qs:
             path += f"?{urlencode(qs)}"
         return self._http.get(path)

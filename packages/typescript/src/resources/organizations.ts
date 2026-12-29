@@ -1,4 +1,5 @@
 import type { HttpClient } from '../http.js'
+import { path } from '../http.js'
 import type {
   ApiKey,
   CreateOrganizationParams,
@@ -29,26 +30,26 @@ export class OrganizationsResource {
   }
 
   async get(id: string): Promise<Organization> {
-    return this.http.get<Organization>(`/v1/organizations/${id}`)
+    return this.http.get<Organization>(path`/v1/organizations/${id}`)
   }
 
   async update(id: string, params: UpdateOrganizationParams): Promise<Organization> {
-    return this.http.patch<Organization>(`/v1/organizations/${id}`, params)
+    return this.http.patch<Organization>(path`/v1/organizations/${id}`, params)
   }
 
   /** Deletes the organization and everything in it. This cannot be undone. */
   async delete(id: string): Promise<{ id: string; deleted: boolean }> {
-    return this.http.delete<{ id: string; deleted: boolean }>(`/v1/organizations/${id}?confirm=${id}`)
+    return this.http.delete<{ id: string; deleted: boolean }>(`${path`/v1/organizations/${id}`}?confirm=${encodeURIComponent(id)}`)
   }
 
   /** Another admin key for the organization, for when its keys are lost. */
   async createApiKey(id: string, params: { name: string }): Promise<ApiKey & { key: string }> {
-    return this.http.post<ApiKey & { key: string }>(`/v1/organizations/${id}/api-keys`, params)
+    return this.http.post<ApiKey & { key: string }>(path`/v1/organizations/${id}/api-keys`, params)
   }
 
   /** Takes a domain away from the organization. */
   async removeDomain(id: string, domain: string): Promise<{ domain: string; deleted: boolean }> {
-    return this.http.delete<{ domain: string; deleted: boolean }>(`/v1/organizations/${id}/domains/${domain}`)
+    return this.http.delete<{ domain: string; deleted: boolean }>(path`/v1/organizations/${id}/domains/${domain}`)
   }
 }
 

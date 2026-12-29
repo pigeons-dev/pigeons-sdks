@@ -1,4 +1,5 @@
 import type { HttpClient } from '../http.js'
+import { path } from '../http.js'
 import type {
   Email,
   SendEmailParams,
@@ -18,7 +19,7 @@ export class EmailsResource {
   }
 
   async get(id: string): Promise<Email> {
-    return this.http.get<Email>(`/v1/emails/${id}`)
+    return this.http.get<Email>(path`/v1/emails/${id}`)
   }
 
   async list(params?: ListEmailsParams): Promise<PaginatedResponse<Email>> {
@@ -33,7 +34,7 @@ export class EmailsResource {
   }
 
   async cancel(id: string): Promise<Email> {
-    return this.http.post<Email>(`/v1/emails/${id}/cancel`, {})
+    return this.http.post<Email>(path`/v1/emails/${id}/cancel`, {})
   }
 
   async batch(emails: SendEmailParams[]): Promise<Email[]> {

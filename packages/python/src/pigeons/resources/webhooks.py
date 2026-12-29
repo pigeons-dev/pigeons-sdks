@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from urllib.parse import urlencode
 
-from .._http import HttpClient
+from .._http import HttpClient, route
 from .._types import (
     Webhook,
     CreateWebhookParams,
@@ -31,19 +31,19 @@ class Webhooks:
         return self._http.get(path)
 
     def get(self, id: str) -> Webhook:
-        return self._http.get(f"/v1/webhooks/{id}")
+        return self._http.get(route("/v1/webhooks/{}", id))
 
     def update(self, id: str, params: UpdateWebhookParams) -> Webhook:
-        return self._http.patch(f"/v1/webhooks/{id}", json=dict(params))
+        return self._http.patch(route("/v1/webhooks/{}", id), json=dict(params))
 
     def deliveries(self, id: str, params: ListWebhooksParams | None = None) -> PaginatedResponse[WebhookDelivery]:
         """What was sent to a webhook and how it answered, newest first."""
         qs = {key: str(value) for key, value in (params or {}).items()}
-        return self._http.get(f"/v1/webhooks/{id}/deliveries" + (f"?{urlencode(qs)}" if qs else ""))
+        return self._http.get(route("/v1/webhooks/{}/deliveries", id) + (f"?{urlencode(qs)}" if qs else ""))
 
     def replay(self, id: str, delivery_id: str) -> dict:
         """Sends a delivery again, with the same `webhook-id`."""
-        return self._http.post(f"/v1/webhooks/{id}/deliveries/{delivery_id}/replay", json={})
+        return self._http.post(route("/v1/webhooks/{}/deliveries/{}/replay", id, delivery_id), json={})
 
     def delete(self, id: str) -> dict:
-        return self._http.delete(f"/v1/webhooks/{id}")
+        return self._http.delete(route("/v1/webhooks/{}", id))

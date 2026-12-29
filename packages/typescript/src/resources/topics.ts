@@ -1,4 +1,5 @@
 import type { HttpClient } from '../http.js'
+import { path } from '../http.js'
 import type {
   SubscriptionTopic,
   CreateTopicParams,
@@ -15,7 +16,7 @@ export class TopicsResource {
   }
 
   async get(id: string): Promise<SubscriptionTopic> {
-    return this.http.get<SubscriptionTopic>(`/v1/topics/${id}`)
+    return this.http.get<SubscriptionTopic>(path`/v1/topics/${id}`)
   }
 
   async list(params?: ListTopicsParams): Promise<PaginatedResponse<SubscriptionTopic>> {
@@ -29,10 +30,10 @@ export class TopicsResource {
   }
 
   async update(id: string, params: UpdateTopicParams): Promise<SubscriptionTopic> {
-    return this.http.patch<SubscriptionTopic>(`/v1/topics/${id}`, params)
+    return this.http.patch<SubscriptionTopic>(path`/v1/topics/${id}`, params)
   }
 
   async delete(id: string): Promise<void> {
-    return this.http.delete(`/v1/topics/${id}`)
+    return this.http.delete(path`/v1/topics/${id}`)
   }
 }

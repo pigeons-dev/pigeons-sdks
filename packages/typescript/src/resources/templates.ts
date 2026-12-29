@@ -1,4 +1,5 @@
 import type { HttpClient } from '../http.js'
+import { path } from '../http.js'
 import type {
   Template,
   CreateTemplateParams,
@@ -15,7 +16,7 @@ export class TemplatesResource {
   }
 
   async get(idOrSlug: string): Promise<Template> {
-    return this.http.get<Template>(`/v1/templates/${idOrSlug}`)
+    return this.http.get<Template>(path`/v1/templates/${idOrSlug}`)
   }
 
   async list(params?: { cursor?: string; limit?: number }): Promise<PaginatedResponse<Template>> {
@@ -29,14 +30,14 @@ export class TemplatesResource {
   }
 
   async update(idOrSlug: string, params: UpdateTemplateParams): Promise<Template> {
-    return this.http.patch<Template>(`/v1/templates/${idOrSlug}`, params)
+    return this.http.patch<Template>(path`/v1/templates/${idOrSlug}`, params)
   }
 
   async delete(idOrSlug: string): Promise<{ id: string; deleted: boolean }> {
-    return this.http.delete<{ id: string; deleted: boolean }>(`/v1/templates/${idOrSlug}`)
+    return this.http.delete<{ id: string; deleted: boolean }>(path`/v1/templates/${idOrSlug}`)
   }
 
   async preview(idOrSlug: string, data?: Record<string, unknown>): Promise<TemplatePreview> {
-    return this.http.post<TemplatePreview>(`/v1/templates/${idOrSlug}/preview`, { data })
+    return this.http.post<TemplatePreview>(path`/v1/templates/${idOrSlug}/preview`, { data })
   }
 }

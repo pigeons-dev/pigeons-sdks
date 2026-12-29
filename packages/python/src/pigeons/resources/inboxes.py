@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from urllib.parse import urlencode
 
-from .._http import HttpClient
+from .._http import HttpClient, route
 from .._types import (
     Inbox,
     CreateInboxParams,
@@ -49,16 +49,16 @@ class InboxMessages:
             if params.get("blocked"):
                 qs["blocked"] = "true"
             _set_labels(qs, params.get("labels"))
-        path = f"{self._base}/{inbox_id}/messages"
+        path = self._base + route("/{}/messages", inbox_id)
         if qs:
             path += f"?{urlencode(qs)}"
         return self._http.get(path)
 
     def get(self, inbox_id: str, message_id: str) -> InboxMessage:
-        return self._http.get(f"{self._base}/{inbox_id}/messages/{message_id}")
+        return self._http.get(self._base + route("/{}/messages/{}", inbox_id, message_id))
 
     def create(self, inbox_id: str, params: SendInboxMessageParams) -> InboxMessage:
-        return self._http.post(f"{self._base}/{inbox_id}/messages", json=dict(params))
+        return self._http.post(self._base + route("/{}/messages", inbox_id), json=dict(params))
 
 
 class InboxThreads:
@@ -75,16 +75,16 @@ class InboxThreads:
                 qs["limit"] = str(params["limit"])
             if "status" in params:
                 qs["status"] = params["status"]
-        path = f"{self._base}/{inbox_id}/threads"
+        path = self._base + route("/{}/threads", inbox_id)
         if qs:
             path += f"?{urlencode(qs)}"
         return self._http.get(path)
 
     def get(self, inbox_id: str, thread_id: str) -> Thread:
-        return self._http.get(f"{self._base}/{inbox_id}/threads/{thread_id}")
+        return self._http.get(self._base + route("/{}/threads/{}", inbox_id, thread_id))
 
     def update(self, inbox_id: str, thread_id: str, params: UpdateThreadParams) -> Thread:
-        return self._http.patch(f"{self._base}/{inbox_id}/threads/{thread_id}", json=dict(params))
+        return self._http.patch(self._base + route("/{}/threads/{}", inbox_id, thread_id), json=dict(params))
 
 
 class Inboxes:
@@ -110,19 +110,19 @@ class Inboxes:
         return self._http.get(path)
 
     def get(self, id: str) -> Inbox:
-        return self._http.get(f"/v1/inboxes/{id}")
+        return self._http.get(route("/v1/inboxes/{}", id))
 
     def update(self, id: str, params: UpdateInboxParams) -> Inbox:
-        return self._http.patch(f"/v1/inboxes/{id}", json=dict(params))
+        return self._http.patch(route("/v1/inboxes/{}", id), json=dict(params))
 
     def delete(self, id: str) -> dict:
-        return self._http.delete(f"/v1/inboxes/{id}")
+        return self._http.delete(route("/v1/inboxes/{}", id))
 
     def pause(self, id: str) -> Inbox:
-        return self._http.post(f"/v1/inboxes/{id}/pause", json={})
+        return self._http.post(route("/v1/inboxes/{}/pause", id), json={})
 
     def resume(self, id: str) -> Inbox:
-        return self._http.post(f"/v1/inboxes/{id}/resume", json={})
+        return self._http.post(route("/v1/inboxes/{}/resume", id), json={})
 
     def set_catch_all(self, id: str) -> Inbox:
-        return self._http.post(f"/v1/inboxes/{id}/catch-all", json={})
+        return self._http.post(route("/v1/inboxes/{}/catch-all", id), json={})

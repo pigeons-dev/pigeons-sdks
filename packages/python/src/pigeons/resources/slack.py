@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from urllib.parse import urlencode
 
-from .._http import HttpClient
+from .._http import HttpClient, route
 from .._types import (
     ConnectSlackParams,
     HeldMessage,
@@ -28,23 +28,23 @@ class SlackMessages:
         With the agent's own key, a message that people outside the workspace can read is held until a person
         approves it. The result then has `status` "held" and an `approvalId` for `approvals.wait`.
         """
-        return self._http.post(f"/v1/agents/{agent}/slack/messages", json=dict(params))
+        return self._http.post(route("/v1/agents/{}/slack/messages", agent), json=dict(params))
 
     def list(self, agent: str, params: ListSlackMessagesParams | None = None) -> PaginatedResponse[SlackMessage]:
         """Newest first. "wait" holds the answer back until there is a message."""
         values = {key: str(value).lower() if isinstance(value, bool) else value for key, value in (params or {}).items()}
-        return self._http.get(f"/v1/agents/{agent}/slack/messages{'?' + urlencode(values) if values else ''}")
+        return self._http.get(route("/v1/agents/{}/slack/messages", agent) + ("?" + urlencode(values) if values else ""))
 
     def get(self, agent: str, id: str) -> SlackMessage:
-        return self._http.get(f"/v1/agents/{agent}/slack/messages/{id}")
+        return self._http.get(route("/v1/agents/{}/slack/messages/{}", agent, id))
 
     def take(self, agent: str, id: str) -> SlackMessage:
         """Takes a new message, so that only one copy of the agent answers it. Raises when another one was first."""
-        return self._http.post(f"/v1/agents/{agent}/slack/messages/{id}/take", json={})
+        return self._http.post(route("/v1/agents/{}/slack/messages/{}/take", agent, id), json={})
 
     def working(self, agent: str, id: str, working: bool = True) -> dict:
         """Shows in Slack that the agent is working on a message, or stops showing it."""
-        return self._http.post(f"/v1/agents/{agent}/slack/messages/{id}/working", json={"working": working})
+        return self._http.post(route("/v1/agents/{}/slack/messages/{}/working", agent, id), json={"working": working})
 
 
 class AgentSlack:
@@ -56,22 +56,22 @@ class AgentSlack:
 
     def connect(self, agent: str, params: ConnectSlackParams) -> SlackConnection:
         """Creates the app with a Slack app configuration token. A person then opens "installUrl"."""
-        return self._http.post(f"/v1/agents/{agent}/slack", json=dict(params))
+        return self._http.post(route("/v1/agents/{}/slack", agent), json=dict(params))
 
     def get(self, agent: str) -> SlackConnection:
-        return self._http.get(f"/v1/agents/{agent}/slack")
+        return self._http.get(route("/v1/agents/{}/slack", agent))
 
     def install_link(self, agent: str) -> SlackConnection:
         """A new link to install the app. The last one stops working."""
-        return self._http.post(f"/v1/agents/{agent}/slack/install-link", json={})
+        return self._http.post(route("/v1/agents/{}/slack/install-link", agent), json={})
 
     def set_tokens(self, agent: str, tokens: SlackTokens) -> SlackConnection:
         """Hands over tokens copied from Slack, which finishes an installation on a server without a public address."""
-        return self._http.post(f"/v1/agents/{agent}/slack/tokens", json=dict(tokens))
+        return self._http.post(route("/v1/agents/{}/slack/tokens", agent), json=dict(tokens))
 
     def update(self, agent: str, params: UpdateSlackParams) -> SlackConnection:
         """Chooses where approvals and news are posted, and who may press the approval buttons."""
-        return self._http.patch(f"/v1/agents/{agent}/slack", json=dict(params))
+        return self._http.patch(route("/v1/agents/{}/slack", agent), json=dict(params))
 
     def disconnect(self, agent: str) -> dict:
-        return self._http.delete(f"/v1/agents/{agent}/slack")
+        return self._http.delete(route("/v1/agents/{}/slack", agent))

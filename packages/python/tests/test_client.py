@@ -485,3 +485,34 @@ def test_wait_stops_when_the_time_is_up(httpx_mock: HTTPXMock):
     httpx_mock.add_response(url=f"{BASE}/v1/approvals/apr_1?wait=0", json={"status": "pending"})
     with Pigeons(base_url=BASE, api_key="pgn_test") as p:
         assert p.approvals.wait("apr_1", timeout=0)["status"] == "pending"
+
+
+class TestIdsThatAreNotIds:
+    """An id is often something a user of the product sent, such as the id in the address of a page."""
+
+    @pytest.mark.parametrize(
+        ("call", "method", "path"),
+        [
+            (lambda p: p.templates.delete("../api-keys/key_1"), "DELETE", "/v1/templates/..%2Fapi-keys%2Fkey_1"),
+            (lambda p: p.emails.get("msg_1/cancel"), "GET", "/v1/emails/msg_1%2Fcancel"),
+            (lambda p: p.inboxes.messages.get("inb_1", "imsg_1?blocked=true"), "GET", "/v1/inboxes/inb_1/messages/imsg_1%3Fblocked%3Dtrue"),
+            (lambda p: p.webhooks.delete("whk_1#x"), "DELETE", "/v1/webhooks/whk_1%23x"),
+            (lambda p: p.agents.tasks.get("atlas/../../rules", "tsk_1"), "GET", "/v1/agents/atlas%2F..%2F..%2Frules/tasks/tsk_1"),
+            (lambda p: p.contacts.get("a+b@example.com"), "GET", "/v1/contacts/a%2Bb%40example.com"),
+        ],
+    )
+    def test_stays_one_part_of_the_address(self, httpx_mock: HTTPXMock, call, method, path):
+        httpx_mock.add_response(json={})
+        with Pigeons(base_url="http://localhost:3891", api_key="pgn_test") as pigeons:
+            call(pigeons)
+        request = httpx_mock.get_request()
+        assert (request.method, request.url.raw_path.decode()) == (method, path)
+
+    @pytest.mark.parametrize("value", ["..", ".", ""])
+    def test_is_refused_before_anything_is_sent(self, httpx_mock: HTTPXMock, value):
+        with Pigeons(base_url="http://localhost:3891", api_key="pgn_test") as pigeons:
+            for call in (lambda: pigeons.templates.delete(value), lambda: pigeons.agents.messages.list(value)):
+                with pytest.raises(ValidationError) as refused:
+                    call()
+                assert refused.value.code == "invalid_id"
+        assert httpx_mock.get_requests() == []

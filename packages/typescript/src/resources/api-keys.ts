@@ -1,4 +1,5 @@
 import type { HttpClient } from '../http.js'
+import { path } from '../http.js'
 import type { ApiKey, ApiKeySelf, CreateApiKeyParams } from '../types.js'
 
 export class ApiKeysResource {
@@ -18,6 +19,6 @@ export class ApiKeysResource {
   }
 
   async revoke(id: string): Promise<{ id: string; deleted: boolean }> {
-    return this.http.delete<{ id: string; deleted: boolean }>(`/v1/api-keys/${id}`)
+    return this.http.delete<{ id: string; deleted: boolean }>(path`/v1/api-keys/${id}`)
   }
 }

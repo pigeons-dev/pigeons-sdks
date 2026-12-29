@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .._http import HttpClient
+from .._http import HttpClient, route
 from .._types import ApiKey, ApiKeySelf, CreateApiKeyParams
 
 
@@ -19,4 +19,4 @@ class ApiKeys:
         return self._http.get("/v1/api-keys")
 
     def revoke(self, id: str) -> dict:
-        return self._http.delete(f"/v1/api-keys/{id}")
+        return self._http.delete(route("/v1/api-keys/{}", id))

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from urllib.parse import urlencode
 
-from .._http import HttpClient
+from .._http import HttpClient, route
 from .._types import Email, SendEmailParams, ListEmailsParams, PaginatedResponse
 
 
@@ -17,7 +17,7 @@ class Emails:
         return self._http.post("/v1/emails", json=dict(params), headers=headers or None)
 
     def get(self, id: str) -> Email:
-        return self._http.get(f"/v1/emails/{id}")
+        return self._http.get(route("/v1/emails/{}", id))
 
     def list(self, params: ListEmailsParams | None = None) -> PaginatedResponse[Email]:
         qs: dict[str, str] = {}
@@ -32,7 +32,7 @@ class Emails:
         return self._http.get(path)
 
     def cancel(self, id: str) -> Email:
-        return self._http.post(f"/v1/emails/{id}/cancel", json={})
+        return self._http.post(route("/v1/emails/{}/cancel", id), json={})
 
     def batch(self, emails: list[SendEmailParams]) -> list[Email]:
         return self._http.post("/v1/emails/batch", json=[dict(e) for e in emails])

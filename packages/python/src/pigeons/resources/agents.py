@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from urllib.parse import urlencode
 
-from .._http import HttpClient
+from .._http import HttpClient, route
 from .._types import (
     Agent,
     CreateAgentParams,
@@ -30,7 +30,7 @@ class AgentMessages(InboxMessages):
         With the agent's own key, a message to someone new can be held until a person approves it. The result then
         has `status` "held" and an `approvalId` for `approvals.wait`.
         """
-        return self._http.post(f"/v1/agents/{agent}/messages", json=dict(params))
+        return self._http.post(route("/v1/agents/{}/messages", agent), json=dict(params))
 
 
 class Agents:
@@ -47,7 +47,7 @@ class Agents:
 
     def directory(self, agent: str) -> dict:
         """The agents this one can give tasks to, under "data"."""
-        return self._http.get(f"/v1/agents/{agent}/directory")
+        return self._http.get(route("/v1/agents/{}/directory", agent))
 
     def create(self, params: CreateAgentParams) -> Agent:
         return self._http.post("/v1/agents", json=dict(params))
@@ -65,15 +65,15 @@ class Agents:
         return self._http.get(f"/v1/agents?{urlencode(qs)}" if qs else "/v1/agents")
 
     def get(self, agent: str) -> Agent:
-        return self._http.get(f"/v1/agents/{agent}")
+        return self._http.get(route("/v1/agents/{}", agent))
 
     def me(self) -> Agent:
         """The agent an agent key belongs to."""
         return self.get("me")
 
     def update(self, agent: str, params: UpdateAgentParams) -> Agent:
-        return self._http.patch(f"/v1/agents/{agent}", json=dict(params))
+        return self._http.patch(route("/v1/agents/{}", agent), json=dict(params))
 
     def delete(self, agent: str) -> dict:
         """Deletes the agent and its keys. Its mail is kept, but the address cannot be used again."""
-        return self._http.delete(f"/v1/agents/{agent}")
+        return self._http.delete(route("/v1/agents/{}", agent))

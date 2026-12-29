@@ -1,10 +1,27 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
 from ._errors import PigeonsError, ValidationError, AuthError, NotFoundError, RateLimitError
+
+
+def route(template: str, *values: object) -> str:
+    """Builds the path of a request. Each value becomes exactly one part of the path, whatever it holds.
+
+    An id often comes from a user of the product that is built with this SDK, and one such as ``../api-keys`` or
+    ``msg_1/cancel`` would otherwise lead the request, with the product's API key, to another endpoint.
+    """
+    parts = []
+    for value in values:
+        text = str(value)
+        # Encoding does not help with these: an address treats ".." the same however it is written
+        if text in ("", ".", ".."):
+            raise ValidationError(f"'{text}' is not a valid id", "invalid_id")
+        parts.append(quote(text, safe=""))
+    return template.format(*parts)
 
 
 class HttpClient:

@@ -1,4 +1,5 @@
 import type { HttpClient } from '../http.js'
+import { path } from '../http.js'
 import type {
   Approval,
   ApproveParams,
@@ -34,7 +35,7 @@ export class ApprovalsResource {
   }
 
   async get(id: string): Promise<Approval> {
-    return this.http.get<Approval>(`/v1/approvals/${id}`)
+    return this.http.get<Approval>(path`/v1/approvals/${id}`)
   }
 
   /**
@@ -45,24 +46,24 @@ export class ApprovalsResource {
     const until = Date.now() + (options.timeoutMs ?? Infinity)
     for (;;) {
       const seconds = Math.max(0, Math.min(25, Math.ceil((until - Date.now()) / 1000)))
-      const approval = await this.http.get<Approval>(`/v1/approvals/${id}?wait=${seconds}`)
+      const approval = await this.http.get<Approval>(`${path`/v1/approvals/${id}`}?wait=${seconds}`)
       if (approval.status !== 'pending' || Date.now() >= until) return approval
     }
   }
 
   /** Sends the message. Needs an admin key. */
   async approve(id: string, params: ApproveParams = {}): Promise<Approval> {
-    return this.http.post<Approval>(`/v1/approvals/${id}/approve`, params)
+    return this.http.post<Approval>(path`/v1/approvals/${id}/approve`, params)
   }
 
   /** Drops the message. Needs an admin key. */
   async reject(id: string, params: RejectParams = {}): Promise<Approval> {
-    return this.http.post<Approval>(`/v1/approvals/${id}/reject`, params)
+    return this.http.post<Approval>(path`/v1/approvals/${id}/reject`, params)
   }
 
   /** Withdraws the message. */
   async cancel(id: string): Promise<Approval> {
-    return this.http.post<Approval>(`/v1/approvals/${id}/cancel`, {})
+    return this.http.post<Approval>(path`/v1/approvals/${id}/cancel`, {})
   }
 }
 
@@ -79,7 +80,7 @@ export class RulesResource {
   }
 
   async delete(id: string): Promise<{ id: string; deleted: boolean }> {
-    return this.http.delete<{ id: string; deleted: boolean }>(`/v1/rules/${id}`)
+    return this.http.delete<{ id: string; deleted: boolean }>(path`/v1/rules/${id}`)
   }
 }
 
@@ -88,15 +89,15 @@ export class AgentRulesResource {
 
   /** The agent's rules, and those of the organization, which apply to it too. */
   async list(agent: string): Promise<{ data: ContactRule[] }> {
-    return this.http.get<{ data: ContactRule[] }>(`/v1/agents/${agent}/rules`)
+    return this.http.get<{ data: ContactRule[] }>(path`/v1/agents/${agent}/rules`)
   }
 
   async create(agent: string, params: CreateContactRuleParams): Promise<ContactRule> {
-    return this.http.post<ContactRule>(`/v1/agents/${agent}/rules`, params)
+    return this.http.post<ContactRule>(path`/v1/agents/${agent}/rules`, params)
   }
 
   async delete(agent: string, id: string): Promise<{ id: string; deleted: boolean }> {
-    return this.http.delete<{ id: string; deleted: boolean }>(`/v1/agents/${agent}/rules/${id}`)
+    return this.http.delete<{ id: string; deleted: boolean }>(path`/v1/agents/${agent}/rules/${id}`)
   }
 }
 

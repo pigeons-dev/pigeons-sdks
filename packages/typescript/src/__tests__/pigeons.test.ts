@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { Pigeons } from '../pigeons.js'
 import { PigeonsError, ValidationError, AuthError, NotFoundError, RateLimitError } from '../errors.js'
 
@@ -66,5 +66,44 @@ describe('error classes', () => {
     expect(err.statusCode).toBe(429)
     expect(err.code).toBe('rate_limited')
     expect(new RateLimitError('Too many', 'turn_limit').code).toBe('turn_limit')
+  })
+})
+
+// An id is often something a user of the product sent, such as the id in the address of a page.
+describe('an id that is not an id', () => {
+  const pigeons = new Pigeons({ baseUrl: 'http://localhost:3891', apiKey: 'pgn_test' })
+  const requested = async (call: () => Promise<unknown>) => {
+    let request = ''
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      // What the server sees, after the address was read the way fetch reads it
+      request = `${init?.method} ${new URL(String(input)).pathname}${new URL(String(input)).search}`
+      return new Response('{}', { status: 200 })
+    })
+    try {
+      await call()
+    } finally {
+      spy.mockRestore()
+    }
+    return request
+  }
+
+  it.each<[string, () => Promise<unknown>, string]>([
+    ['a path to another endpoint', () => pigeons.templates.delete('../api-keys/key_1'), 'DELETE /v1/templates/..%2Fapi-keys%2Fkey_1'],
+    ['a longer path', () => pigeons.emails.get('msg_1/cancel'), 'GET /v1/emails/msg_1%2Fcancel'],
+    ['a query', () => pigeons.inboxes.messages.get('inb_1', 'imsg_1?blocked=true'), 'GET /v1/inboxes/inb_1/messages/imsg_1%3Fblocked%3Dtrue'],
+    ['a fragment', () => pigeons.webhooks.delete('whk_1#x'), 'DELETE /v1/webhooks/whk_1%23x'],
+    ['an agent that is a path', () => pigeons.agents.tasks.get('atlas/../../rules', 'tsk_1'), 'GET /v1/agents/atlas%2F..%2F..%2Frules/tasks/tsk_1'],
+    ['an address', () => pigeons.contacts.get('a+b@example.com'), 'GET /v1/contacts/a%2Bb%40example.com'],
+    ['a confirmation', () => pigeons.organizations.delete('org_1&x=1'), 'DELETE /v1/organizations/org_1%26x%3D1?confirm=org_1%26x%3D1'],
+  ])('stays one part of the address: %s', async (_what, call, expected) => {
+    expect(await requested(call)).toBe(expected)
+  })
+
+  it.each([['..'], ['.'], ['']])('is refused before anything is sent: "%s"', async (id) => {
+    const spy = vi.spyOn(globalThis, 'fetch')
+    await expect(pigeons.templates.delete(id)).rejects.toMatchObject({ code: 'invalid_id' })
+    await expect(pigeons.agents.messages.list(id)).rejects.toMatchObject({ code: 'invalid_id' })
+    expect(spy).not.toHaveBeenCalled()
+    spy.mockRestore()
   })
 })

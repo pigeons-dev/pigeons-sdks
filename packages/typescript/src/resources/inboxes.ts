@@ -1,4 +1,5 @@
 import type { HttpClient } from '../http.js'
+import { path } from '../http.js'
 import type {
   Inbox,
   CreateInboxParams,
@@ -38,18 +39,18 @@ export class InboxMessagesResource {
     setLabels(searchParams, params?.labels)
 
     const query = searchParams.toString()
-    const path = query
-      ? `${this.base}/${inboxId}/messages?${query}`
-      : `${this.base}/${inboxId}/messages`
-    return this.http.get<PaginatedResponse<InboxMessage>>(path)
+    const url = query
+      ? `${this.base}${path`/${inboxId}/messages`}?${query}`
+      : `${this.base}${path`/${inboxId}/messages`}`
+    return this.http.get<PaginatedResponse<InboxMessage>>(url)
   }
 
   async get(inboxId: string, messageId: string): Promise<InboxMessage> {
-    return this.http.get<InboxMessage>(`${this.base}/${inboxId}/messages/${messageId}`)
+    return this.http.get<InboxMessage>(`${this.base}${path`/${inboxId}/messages/${messageId}`}`)
   }
 
   async create(inboxId: string, params: SendInboxMessageParams): Promise<InboxMessage> {
-    return this.http.post<InboxMessage>(`${this.base}/${inboxId}/messages`, params)
+    return this.http.post<InboxMessage>(`${this.base}${path`/${inboxId}/messages`}`, params)
   }
 }
 
@@ -66,18 +67,18 @@ export class InboxThreadsResource {
     if (params?.status) searchParams.set('status', params.status)
 
     const query = searchParams.toString()
-    const path = query
-      ? `${this.base}/${inboxId}/threads?${query}`
-      : `${this.base}/${inboxId}/threads`
-    return this.http.get<PaginatedResponse<Thread>>(path)
+    const url = query
+      ? `${this.base}${path`/${inboxId}/threads`}?${query}`
+      : `${this.base}${path`/${inboxId}/threads`}`
+    return this.http.get<PaginatedResponse<Thread>>(url)
   }
 
   async get(inboxId: string, threadId: string): Promise<Thread> {
-    return this.http.get<Thread>(`${this.base}/${inboxId}/threads/${threadId}`)
+    return this.http.get<Thread>(`${this.base}${path`/${inboxId}/threads/${threadId}`}`)
   }
 
   async update(inboxId: string, threadId: string, params: UpdateThreadParams): Promise<Thread> {
-    return this.http.patch<Thread>(`${this.base}/${inboxId}/threads/${threadId}`, params)
+    return this.http.patch<Thread>(`${this.base}${path`/${inboxId}/threads/${threadId}`}`, params)
   }
 }
 
@@ -102,31 +103,31 @@ export class InboxesResource {
     setLabels(searchParams, params?.labels)
 
     const query = searchParams.toString()
-    const path = query ? `/v1/inboxes?${query}` : '/v1/inboxes'
-    return this.http.get<PaginatedResponse<Inbox>>(path)
+    const url = query ? `/v1/inboxes?${query}` : '/v1/inboxes'
+    return this.http.get<PaginatedResponse<Inbox>>(url)
   }
 
   async get(id: string): Promise<Inbox> {
-    return this.http.get<Inbox>(`/v1/inboxes/${id}`)
+    return this.http.get<Inbox>(path`/v1/inboxes/${id}`)
   }
 
   async update(id: string, params: UpdateInboxParams): Promise<Inbox> {
-    return this.http.patch<Inbox>(`/v1/inboxes/${id}`, params)
+    return this.http.patch<Inbox>(path`/v1/inboxes/${id}`, params)
   }
 
   async delete(id: string): Promise<{ id: string; deleted: boolean }> {
-    return this.http.delete<{ id: string; deleted: boolean }>(`/v1/inboxes/${id}`)
+    return this.http.delete<{ id: string; deleted: boolean }>(path`/v1/inboxes/${id}`)
   }
 
   async pause(id: string): Promise<Inbox> {
-    return this.http.post<Inbox>(`/v1/inboxes/${id}/pause`, {})
+    return this.http.post<Inbox>(path`/v1/inboxes/${id}/pause`, {})
   }
 
   async resume(id: string): Promise<Inbox> {
-    return this.http.post<Inbox>(`/v1/inboxes/${id}/resume`, {})
+    return this.http.post<Inbox>(path`/v1/inboxes/${id}/resume`, {})
   }
 
   async setCatchAll(id: string): Promise<Inbox> {
-    return this.http.post<Inbox>(`/v1/inboxes/${id}/catch-all`, {})
+    return this.http.post<Inbox>(path`/v1/inboxes/${id}/catch-all`, {})
   }
 }

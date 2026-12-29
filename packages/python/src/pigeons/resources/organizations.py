@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from urllib.parse import urlencode
 
-from .._http import HttpClient
+from .._http import HttpClient, route
 from .._types import (
     ApiKey,
     CreatedOrganization,
@@ -37,22 +37,22 @@ class Organizations:
         return self._http.get(f"/v1/organizations?{urlencode(qs)}" if qs else "/v1/organizations")
 
     def get(self, id: str) -> Organization:
-        return self._http.get(f"/v1/organizations/{id}")
+        return self._http.get(route("/v1/organizations/{}", id))
 
     def update(self, id: str, params: UpdateOrganizationParams) -> Organization:
-        return self._http.patch(f"/v1/organizations/{id}", json=dict(params))
+        return self._http.patch(route("/v1/organizations/{}", id), json=dict(params))
 
     def delete(self, id: str) -> dict:
         """Deletes the organization and everything in it. This cannot be undone."""
-        return self._http.delete(f"/v1/organizations/{id}?confirm={id}")
+        return self._http.delete(route("/v1/organizations/{}", id) + "?" + urlencode({"confirm": id}))
 
     def create_api_key(self, id: str, name: str) -> ApiKey:
         """Another admin key for the organization, for when its keys are lost."""
-        return self._http.post(f"/v1/organizations/{id}/api-keys", json={"name": name})
+        return self._http.post(route("/v1/organizations/{}/api-keys", id), json={"name": name})
 
     def remove_domain(self, id: str, domain: str) -> dict:
         """Takes a domain away from the organization."""
-        return self._http.delete(f"/v1/organizations/{id}/domains/{domain}")
+        return self._http.delete(route("/v1/organizations/{}/domains/{}", id, domain))
 
 
 class OwnOrganization:

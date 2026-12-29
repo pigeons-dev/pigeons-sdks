@@ -1,5 +1,20 @@
 import { PigeonsError, ValidationError, AuthError, NotFoundError, RateLimitError } from './errors.js'
 
+/**
+ * Builds the path of a request. Each value becomes exactly one part of the path, whatever it holds. An id often comes
+ * from a user of the product that is built with this SDK, and one such as `../api-keys` or `msg_1/cancel` would
+ * otherwise lead the request, with the product's API key, to another endpoint.
+ */
+export function path(strings: TemplateStringsArray, ...values: Array<string | number>): string {
+  return strings.reduce((out, part, i) => {
+    if (i >= values.length) return out + part
+    const value = String(values[i])
+    // Encoding does not help with these: an address treats `..` the same however it is written
+    if (value === '' || value === '.' || value === '..') throw new ValidationError(`'${value}' is not a valid id`, 'invalid_id')
+    return out + part + encodeURIComponent(value)
+  }, '')
+}
+
 export class HttpClient {
   constructor(
     private readonly baseUrl: string,

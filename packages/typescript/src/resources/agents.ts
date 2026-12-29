@@ -1,4 +1,5 @@
 import type { HttpClient } from '../http.js'
+import { path } from '../http.js'
 import { AgentA2aResource } from './a2a.js'
 import { AgentSlackResource } from './slack.js'
 import { AgentTasksResource } from './tasks.js'
@@ -26,7 +27,7 @@ export class AgentMessagesResource extends InboxMessagesResource {
    * approves it: check the result with `isHeld`, and wait with `approvals.wait`.
    */
   send(agent: string, params: SendInboxMessageParams): Promise<InboxMessage | HeldMessage> {
-    return this.http.post<InboxMessage | HeldMessage>(`/v1/agents/${agent}/messages`, params)
+    return this.http.post<InboxMessage | HeldMessage>(path`/v1/agents/${agent}/messages`, params)
   }
 }
 
@@ -53,7 +54,7 @@ export class AgentsResource {
 
   /** The agents this one can give tasks to. */
   async directory(agent: string): Promise<{ data: DirectoryEntry[] }> {
-    return this.http.get(`/v1/agents/${agent}/directory`)
+    return this.http.get(path`/v1/agents/${agent}/directory`)
   }
 
   async create(params: CreateAgentParams): Promise<Agent> {
@@ -72,7 +73,7 @@ export class AgentsResource {
   }
 
   async get(agent: string): Promise<Agent> {
-    return this.http.get<Agent>(`/v1/agents/${agent}`)
+    return this.http.get<Agent>(path`/v1/agents/${agent}`)
   }
 
   /** The agent an agent key belongs to. */
@@ -81,11 +82,11 @@ export class AgentsResource {
   }
 
   async update(agent: string, params: UpdateAgentParams): Promise<Agent> {
-    return this.http.patch<Agent>(`/v1/agents/${agent}`, params)
+    return this.http.patch<Agent>(path`/v1/agents/${agent}`, params)
   }
 
   /** Deletes the agent and its keys. Its mail is kept, but the address cannot be used again. */
   async delete(agent: string): Promise<{ id: string; deleted: boolean }> {
-    return this.http.delete<{ id: string; deleted: boolean }>(`/v1/agents/${agent}`)
+    return this.http.delete<{ id: string; deleted: boolean }>(path`/v1/agents/${agent}`)
   }
 }
