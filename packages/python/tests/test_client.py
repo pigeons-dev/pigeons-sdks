@@ -343,11 +343,12 @@ class TestHttpErrors:
         httpx_mock.add_response(
             url="http://localhost:3891/v1/emails",
             status_code=429,
-            json={"error": {"type": "rate_limit_error", "message": "Slow down"}},
+            json={"error": {"type": "rate_limit_error", "message": "Slow down", "code": "turn_limit"}},
         )
         with Pigeons(base_url="http://localhost:3891", api_key="pgn_test") as p:
-            with pytest.raises(RateLimitError):
+            with pytest.raises(RateLimitError) as caught:
                 p.emails.list()
+        assert caught.value.code == "turn_limit"
 
     def test_500_raises_pigeons_error(self, httpx_mock: HTTPXMock):
         httpx_mock.add_response(

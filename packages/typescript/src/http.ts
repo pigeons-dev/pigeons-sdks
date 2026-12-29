@@ -35,7 +35,7 @@ export class HttpClient {
         case 404:
           throw new NotFoundError(message)
         case 429:
-          throw new RateLimitError(message)
+          throw new RateLimitError(message, error?.code)
         default:
           throw new PigeonsError(type, message, code, res.status)
       }

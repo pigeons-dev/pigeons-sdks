@@ -64,5 +64,7 @@ describe('error classes', () => {
     expect(err).toBeInstanceOf(PigeonsError)
     expect(err.name).toBe('RateLimitError')
     expect(err.statusCode).toBe(429)
+    expect(err.code).toBe('rate_limited')
+    expect(new RateLimitError('Too many', 'turn_limit').code).toBe('turn_limit')
   })
 })

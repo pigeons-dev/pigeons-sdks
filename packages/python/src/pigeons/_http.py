@@ -33,7 +33,7 @@ class HttpClient:
                 case 404:
                     raise NotFoundError(message)
                 case 429:
-                    raise RateLimitError(message)
+                    raise RateLimitError(message, error.get("code", "rate_limited"))
                 case _:
                     raise PigeonsError(error_type, message, code, response.status_code)
 

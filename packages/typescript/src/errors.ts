@@ -32,8 +32,8 @@ export class NotFoundError extends PigeonsError {
 }
 
 export class RateLimitError extends PigeonsError {
-  constructor(message: string = 'Rate limit exceeded') {
-    super('rate_limit_error', message, 'rate_limited', 429)
+  constructor(message: string = 'Rate limit exceeded', code: string = 'rate_limited') {
+    super('rate_limit_error', message, code, 429)
     this.name = 'RateLimitError'
   }
 }
