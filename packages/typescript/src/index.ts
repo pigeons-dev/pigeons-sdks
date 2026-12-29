@@ -1,6 +1,6 @@
 export { Pigeons } from './pigeons.js'
 export type { PigeonsConfig } from './pigeons.js'
-export { ApprovalsResource, RulesResource, AgentRulesResource, AuditResource, isHeld } from './resources/approvals.js'
+export { ApprovalsResource, RulesResource, AgentRulesResource, AuditResource, isHeld, isScheduled } from './resources/approvals.js'
 export { AgentsResource, AgentMessagesResource } from './resources/agents.js'
 export { AgentTasksResource } from './resources/tasks.js'
 export { AgentA2aResource } from './resources/a2a.js'
@@ -12,7 +12,7 @@ export { DomainsResource } from './resources/domains.js'
 export { ApiKeysResource } from './resources/api-keys.js'
 export { TemplatesResource } from './resources/templates.js'
 export { ContactsResource } from './resources/contacts.js'
-export { InboxesResource, InboxMessagesResource, InboxThreadsResource } from './resources/inboxes.js'
+export { InboxesResource, InboxMessagesResource, InboxThreadsResource, ScheduledMessagesResource } from './resources/inboxes.js'
 export { WebhooksResource } from './resources/webhooks.js'
 export { CampaignsResource } from './resources/campaigns.js'
 export { SequencesResource } from './resources/sequences.js'
@@ -78,6 +78,10 @@ export type {
   Attachment,
   AttachmentInput,
   AttachmentFile,
+  ForwardMessageParams,
+  ScheduledResult,
+  ScheduledMessage,
+  ListScheduledParams,
   OrganizationExport,
   Template,
   CreateTemplateParams,

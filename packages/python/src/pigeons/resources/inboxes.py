@@ -5,6 +5,10 @@ from urllib.parse import urlencode
 from .._http import HttpClient, route, with_files
 from .._types import (
     AttachmentFile,
+    ForwardMessageParams,
+    HeldMessage,
+    ListScheduledParams,
+    ScheduledMessage,
     Inbox,
     CreateInboxParams,
     UpdateInboxParams,
@@ -51,6 +55,9 @@ class InboxMessages:
                 qs["blocked"] = "true"
             if params.get("held"):
                 qs["held"] = "true"
+            for name in ("q", "from", "after", "before"):
+                if params.get(name):
+                    qs[name] = params[name]  # type: ignore[literal-required]
             if params.get("new"):
                 qs["new"] = "true"
             if params.get("trust"):
@@ -70,6 +77,15 @@ class InboxMessages:
 
     def create(self, inbox_id: str, params: SendInboxMessageParams) -> InboxMessage:
         return self._http.post(self._base + route("/{}/messages", inbox_id), json=with_files(params))
+
+    def forward(self, inbox_id: str, message_id: str, params: ForwardMessageParams) -> InboxMessage | HeldMessage:
+        """Passes a message on to someone else, with its files.
+
+        It goes the way of any message, so with an agent's own key it can be held for approval: the result then
+        has status "held". Files that cannot be sent, such as programs, are left behind and named in
+        attachmentsLeftOut.
+        """
+        return self._http.post(self._base + route("/{}/messages/{}/forward", inbox_id, message_id), json=dict(params))
 
     def take(self, inbox_id: str, message_id: str) -> InboxMessage:
         """Takes a received message to deal with it.
@@ -98,6 +114,35 @@ class InboxMessages:
     def delete(self, inbox_id: str, message_id: str) -> dict:
         """Deletes the message for good. A conversation left without messages goes with it. Needs an admin key."""
         return self._http.delete(self._base + route("/{}/messages/{}", inbox_id, message_id))
+
+
+class ScheduledMessages:
+    """Messages of a mailbox that wait for their time. Set one with scheduledAt when sending."""
+
+    def __init__(self, http: HttpClient, base: str = "/v1/inboxes") -> None:
+        self._http = http
+        self._base = base
+
+    def list(self, inbox_id: str, params: ListScheduledParams | None = None) -> PaginatedResponse[ScheduledMessage]:
+        qs: dict[str, str] = {}
+        if params:
+            if "cursor" in params:
+                qs["cursor"] = params["cursor"]
+            if "limit" in params:
+                qs["limit"] = str(params["limit"])
+            if "status" in params:
+                qs["status"] = params["status"]
+        path = self._base + route("/{}/scheduled", inbox_id)
+        if qs:
+            path += f"?{urlencode(qs)}"
+        return self._http.get(path)
+
+    def get(self, inbox_id: str, scheduled_id: str) -> ScheduledMessage:
+        return self._http.get(self._base + route("/{}/scheduled/{}", inbox_id, scheduled_id))
+
+    def cancel(self, inbox_id: str, scheduled_id: str) -> ScheduledMessage:
+        """Takes a message back before its time. One that has gone cannot be taken back."""
+        return self._http.delete(self._base + route("/{}/scheduled/{}", inbox_id, scheduled_id))
 
 
 class InboxThreads:
@@ -135,6 +180,7 @@ class Inboxes:
         self._http = http
         self.messages = InboxMessages(http)
         self.threads = InboxThreads(http)
+        self.scheduled = ScheduledMessages(http)
 
     def create(self, params: CreateInboxParams) -> Inbox:
         return self._http.post("/v1/inboxes", json=dict(params))

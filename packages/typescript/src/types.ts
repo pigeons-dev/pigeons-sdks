@@ -610,10 +610,57 @@ export interface SendInboxMessageParams {
   labels?: string[]
   cc?: string[]
   attachments?: AttachmentInput[]
+  /** Send it at this time instead of now, up to 30 days ahead. The result is then a `ScheduledResult` */
+  scheduledAt?: string
   /** Shown to the person who approves the message, if it has to be approved */
   reason?: string
   /** Hours to wait for that approval, 72 at most */
   expiresInHours?: number
+}
+
+export interface ForwardMessageParams {
+  to: string | string[]
+  cc?: string[]
+  /** What to say about it, above the message that is passed on */
+  text?: string
+  /** `false` leaves the files of the message behind */
+  includeAttachments?: boolean
+  labels?: string[]
+  /** Shown to the person who approves the message, if it has to be approved */
+  reason?: string
+  expiresInHours?: number
+}
+
+/** The answer to a message with `scheduledAt`: it was accepted, and goes out at that time. */
+export interface ScheduledResult {
+  status: 'scheduled'
+  scheduledId: string
+  scheduledAt: string
+  message: string
+}
+
+/** A message that waits for its time, or what became of it. */
+export interface ScheduledMessage {
+  id: string
+  inboxId: string
+  agentId: string | null
+  message: { to: string[]; cc?: string[]; subject?: string; html?: string; text?: string; inReplyTo?: string; attachments?: Attachment[] }
+  scheduledAt: string
+  /** `held`: when its time came, it needed the approval of a person, and now waits as `approvalId` */
+  status: 'scheduled' | 'sent' | 'held' | 'canceled' | 'failed'
+  /** The message that was sent */
+  messageId: string | null
+  approvalId: string | null
+  /** Why it was not sent, as the code of the refusal, such as `recipient_suppressed` */
+  error: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ListScheduledParams {
+  cursor?: string
+  limit?: number
+  status?: ScheduledMessage['status']
 }
 
 export interface ListInboxMessagesParams {
@@ -626,6 +673,13 @@ export interface ListInboxMessagesParams {
   blocked?: boolean
   /** List mail that screening holds and nobody has decided on yet. Admin keys only */
   held?: boolean
+  /** Words to look for in subject, text, addresses and file names. All of them have to be there. Words in "quotes" have to stand together, and invoic* also finds invoice */
+  q?: string
+  /** Only mail whose sender holds this text: an address, or a part of one such as a domain */
+  from?: string
+  /** Only mail after, or before, this day or moment: `2027-01-05` or `2027-01-05T09:30:00Z` */
+  after?: string
+  before?: string
   /** Only received mail that no agent has taken or answered yet */
   new?: boolean
   /** Only mail with one of these trust labels, such as `['allowed', 'known']` */

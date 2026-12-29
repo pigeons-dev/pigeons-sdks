@@ -8,6 +8,7 @@ import type {
   CreateAgentParams,
   HeldMessage,
   InboxMessage,
+  ScheduledResult,
   ListAgentsParams,
   PaginatedResponse,
   SendInboxMessageParams,
@@ -15,7 +16,7 @@ import type {
   DirectoryEntry,
 } from '../types.js'
 import { AgentRulesResource } from './approvals.js'
-import { InboxMessagesResource, InboxThreadsResource, setLabels } from './inboxes.js'
+import { InboxMessagesResource, InboxThreadsResource, ScheduledMessagesResource, setLabels } from './inboxes.js'
 
 export class AgentMessagesResource extends InboxMessagesResource {
   constructor(http: HttpClient) {
@@ -26,8 +27,8 @@ export class AgentMessagesResource extends InboxMessagesResource {
    * Sends an email as the agent. With the agent's own key, a message to someone new can be held until a person
    * approves it: check the result with `isHeld`, and wait with `approvals.wait`.
    */
-  send(agent: string, params: SendInboxMessageParams): Promise<InboxMessage | HeldMessage> {
-    return this.http.post<InboxMessage | HeldMessage>(path`/v1/agents/${agent}/messages`, encodeAttachments(params))
+  send(agent: string, params: SendInboxMessageParams): Promise<InboxMessage | HeldMessage | ScheduledResult> {
+    return this.http.post<InboxMessage | HeldMessage | ScheduledResult>(path`/v1/agents/${agent}/messages`, encodeAttachments(params))
   }
 }
 
@@ -38,6 +39,7 @@ export class AgentMessagesResource extends InboxMessagesResource {
 export class AgentsResource {
   public readonly messages: AgentMessagesResource
   public readonly threads: InboxThreadsResource
+  public readonly scheduled: ScheduledMessagesResource
   public readonly rules: AgentRulesResource
   public readonly tasks: AgentTasksResource
   public readonly slack: AgentSlackResource
@@ -46,6 +48,7 @@ export class AgentsResource {
   constructor(private readonly http: HttpClient) {
     this.messages = new AgentMessagesResource(http)
     this.threads = new InboxThreadsResource(http, '/v1/agents')
+    this.scheduled = new ScheduledMessagesResource(http, '/v1/agents')
     this.rules = new AgentRulesResource(http)
     this.tasks = new AgentTasksResource(http)
     this.slack = new AgentSlackResource(http)

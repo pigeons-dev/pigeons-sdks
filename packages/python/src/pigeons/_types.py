@@ -653,9 +653,58 @@ class SendInboxMessageParams(TypedDict):
     labels: NotRequired[list[str]]
     cc: NotRequired[list[str]]
     attachments: NotRequired[list[AttachmentInput]]
+    # Send it at this time instead of now, up to 30 days ahead. The result is then a ScheduledResult
+    scheduledAt: NotRequired[str]
     # Shown to the person who approves the message, if it has to be approved
     reason: NotRequired[str]
     expiresInHours: NotRequired[float]
+
+
+class ForwardMessageParams(TypedDict):
+    to: str | list[str]
+    cc: NotRequired[list[str]]
+    # What to say about it, above the message that is passed on
+    text: NotRequired[str]
+    # False leaves the files of the message behind
+    includeAttachments: NotRequired[bool]
+    labels: NotRequired[list[str]]
+    # Shown to the person who approves the message, if it has to be approved
+    reason: NotRequired[str]
+    expiresInHours: NotRequired[float]
+
+
+class ScheduledResult(TypedDict):
+    """The answer to a message with scheduledAt: it was accepted, and goes out at that time."""
+
+    status: Literal["scheduled"]
+    scheduledId: str
+    scheduledAt: str
+    message: str
+
+
+class ScheduledMessage(TypedDict):
+    """A message that waits for its time, or what became of it."""
+
+    id: str
+    inboxId: str
+    agentId: str | None
+    message: dict[str, Any]
+    scheduledAt: str
+    # "held": when its time came, it needed the approval of a person, and now waits as approvalId
+    status: Literal["scheduled", "sent", "held", "canceled", "failed"]
+    # The message that was sent
+    messageId: str | None
+    approvalId: str | None
+    # Why it was not sent, as the code of the refusal, such as "recipient_suppressed"
+    error: str | None
+    createdAt: str
+    updatedAt: str
+
+
+class ListScheduledParams(TypedDict):
+    cursor: NotRequired[str]
+    limit: NotRequired[int]
+    status: NotRequired[str]
 
 
 class ListInboxMessagesParams(TypedDict):
@@ -668,6 +717,14 @@ class ListInboxMessagesParams(TypedDict):
     blocked: NotRequired[bool]
     # List mail that screening holds and nobody has decided on yet. Admin keys only
     held: NotRequired[bool]
+    # Words to look for in subject, text, addresses and file names. All of them have to be there.
+    # Words in "quotes" have to stand together, and invoic* also finds invoice
+    q: NotRequired[str]
+    # "from" is taken as well, though it cannot be named here because it is a word of Python: only mail whose
+    # sender holds this text, an address or a part of one such as a domain. Pass it as {"from": "partner.example"}
+    # Only mail after, or before, this day or moment: "2027-01-05" or "2027-01-05T09:30:00Z"
+    after: NotRequired[str]
+    before: NotRequired[str]
     # Only received mail that no agent has taken or answered yet
     new: NotRequired[bool]
     # Only mail with one of these trust labels, such as ["allowed", "known"]

@@ -8,6 +8,7 @@ import type {
   ContactRule,
   CreateContactRuleParams,
   HeldMessage,
+  ScheduledResult,
   InboxMessage,
   ListApprovalsParams,
   ListAuditParams,
@@ -17,8 +18,13 @@ import type {
 } from '../types.js'
 
 /** Whether a send is waiting for a person instead of having gone out. */
-export function isHeld(result: InboxMessage | SlackMessage | HeldMessage): result is HeldMessage {
+export function isHeld(result: InboxMessage | SlackMessage | HeldMessage | ScheduledResult): result is HeldMessage {
   return 'status' in result && result.status === 'held'
+}
+
+/** Whether a send was accepted for a later time, and has not gone yet. */
+export function isScheduled(result: InboxMessage | SlackMessage | HeldMessage | ScheduledResult): result is ScheduledResult {
+  return (result as ScheduledResult).status === 'scheduled' && 'scheduledId' in result
 }
 
 /** Messages waiting for a person. With an agent key: its own, to read, wait for and withdraw. */

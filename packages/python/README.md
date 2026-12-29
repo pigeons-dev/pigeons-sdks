@@ -209,7 +209,8 @@ except ValidationError as err:
 |---|---|
 | `emails` | `send`, `batch`, `get`, `list`, `cancel`, `attachment` |
 | `agents` | `create`, `get`, `me`, `list`, `update`, `delete`, `directory` |
-| `agents.messages` | `send`, `get`, `list` (with `new` and `wait` to wait for mail), `take`, `attachment`, `release`, `drop`, `delete` |
+| `agents.messages` | `send` (with `scheduledAt` to send later), `get`, `list` (with `q` to search, and `new` and `wait` to wait for mail), `forward`, `take`, `attachment`, `release`, `drop`, `delete` |
+| `agents.scheduled` | `list`, `get`, `cancel` |
 | `agents.threads` | `get`, `list`, `update`, `delete` |
 | `agents.tasks` | `create`, `list`, `get`, `wait`, `reply`, `cancel` |
 | `agents.a2a` | `get`, `enable`, `disable`, `invite`, `add`, `renew_key`, `remove` |
@@ -220,7 +221,8 @@ except ValidationError as err:
 | `rules` | `list`, `create`, `delete` |
 | `audit` | `list` |
 | `inboxes` | `create`, `get`, `list`, `update`, `delete`, `pause`, `resume`, `set_catch_all` |
-| `inboxes.messages` | `create`, `get`, `list`, `take`, `attachment`, `release`, `drop`, `delete` |
+| `inboxes.messages` | `create`, `get`, `list`, `forward`, `take`, `attachment`, `release`, `drop`, `delete` |
+| `inboxes.scheduled` | `list`, `get`, `cancel` |
 | `inboxes.threads` | `get`, `list`, `update`, `delete` |
 | `templates` | `create`, `get`, `list`, `update`, `delete`, `preview` |
 | `contacts` | `create`, `get`, `list`, `update`, `delete`, `batch`, `unsubscribe`, `resubscribe` |

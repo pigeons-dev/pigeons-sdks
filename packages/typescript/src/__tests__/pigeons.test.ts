@@ -131,6 +131,12 @@ describe('suppressions and sending', () => {
     ['delete a message', () => pigeons.agents.messages.delete('atlas', 'imsg_1'), 'DELETE /v1/agents/atlas/messages/imsg_1'],
     ['wait for new mail from people it knows', () => pigeons.agents.messages.list('me', { new: true, trust: ['allowed', 'known'], automatic: false, wait: 60 }), 'GET /v1/agents/me/messages?new=true&trust=allowed%2Cknown&automatic=false&wait=25'],
     ['take a message', () => pigeons.agents.messages.take('me', 'imsg_1'), 'POST /v1/agents/me/messages/imsg_1/take', {}],
+    ['search a mailbox', () => pigeons.agents.messages.list('me', { q: '"net 30" invoic*', from: 'partner.example', after: '2027-01-01', before: '2027-02-01T00:00:00Z' }), 'GET /v1/agents/me/messages?q=%22net+30%22+invoic*&from=partner.example&after=2027-01-01&before=2027-02-01T00%3A00%3A00Z'],
+    ['pass a message on', () => pigeons.agents.messages.forward('me', 'imsg_1', { to: 'boss@b.example', text: 'See below', includeAttachments: false }), 'POST /v1/agents/me/messages/imsg_1/forward', { to: 'boss@b.example', text: 'See below', includeAttachments: false }],
+    ['send later', () => pigeons.agents.messages.send('me', { to: 'a@b.example', text: 'T', scheduledAt: '2027-01-05T09:30:00Z' }), 'POST /v1/agents/me/messages', { to: 'a@b.example', text: 'T', scheduledAt: '2027-01-05T09:30:00Z' }],
+    ['what waits for its time', () => pigeons.agents.scheduled.list('me', { status: 'scheduled', limit: 5 }), 'GET /v1/agents/me/scheduled?limit=5&status=scheduled'],
+    ['one that waits', () => pigeons.inboxes.scheduled.get('inb_1', 'sch_1'), 'GET /v1/inboxes/inb_1/scheduled/sch_1'],
+    ['take one back', () => pigeons.agents.scheduled.cancel('me', 'sch_1'), 'DELETE /v1/agents/me/scheduled/sch_1'],
     ['delete a conversation', () => pigeons.inboxes.threads.delete('inb_1', 'thr_1'), 'DELETE /v1/inboxes/inb_1/threads/thr_1'],
     ['export', () => pigeons.organization.export(), 'GET /v1/organization/export'],
     ['erase a person', () => pigeons.organization.erase('a@b.example'), 'POST /v1/organization/erase', { address: 'a@b.example' }],
@@ -179,5 +185,15 @@ describe('fetching a file', () => {
     const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ error: { type: 'not_found', code: 'not_found', message: "Attachment '9' not found" } }), { status: 404 }))
     await expect(pigeons.agents.messages.attachment('atlas', 'imsg_1', '9')).rejects.toMatchObject({ name: 'NotFoundError', message: "Attachment '9' not found" })
     spy.mockRestore()
+  })
+})
+
+describe('telling the answers to a send apart', () => {
+  it('knows a message that waits for approval from one that waits for its time, and both from one that went', async () => {
+    const { isHeld, isScheduled } = await import('../index.js')
+    const held = { status: 'held' as const, approvalId: 'apr_1', message: 'Not sent yet', expiresAt: '2027-01-08T00:00:00Z' }
+    const later = { status: 'scheduled' as const, scheduledId: 'sch_1', scheduledAt: '2027-01-05T09:30:00Z', message: 'Not sent yet' }
+    const sent = { id: 'imsg_1', direction: 'outbound' } as never
+    expect([isHeld(held), isScheduled(held), isHeld(later), isScheduled(later), isHeld(sent), isScheduled(sent)]).toEqual([true, false, false, true, false, false])
   })
 })

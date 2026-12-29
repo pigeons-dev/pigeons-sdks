@@ -14,7 +14,7 @@ from .._types import (
     UpdateAgentParams,
 )
 from .approvals import AgentRules
-from .inboxes import InboxMessages, InboxThreads, _set_labels
+from .inboxes import InboxMessages, InboxThreads, ScheduledMessages, _set_labels
 from .a2a import AgentA2a
 from .slack import AgentSlack
 from .tasks import AgentTasks
@@ -40,6 +40,7 @@ class Agents:
         self._http = http
         self.messages = AgentMessages(http)
         self.threads = InboxThreads(http, "/v1/agents")
+        self.scheduled = ScheduledMessages(http, "/v1/agents")
         self.rules = AgentRules(http)
         self.tasks = AgentTasks(http)
         self.slack = AgentSlack(http)

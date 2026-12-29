@@ -2,6 +2,10 @@ import type { HttpClient } from '../http.js'
 import { encodeAttachments, path } from '../http.js'
 import type {
   AttachmentFile,
+  ForwardMessageParams,
+  HeldMessage,
+  ListScheduledParams,
+  ScheduledMessage,
   Inbox,
   CreateInboxParams,
   UpdateInboxParams,
@@ -38,6 +42,10 @@ export class InboxMessagesResource {
     if (params?.threadId) searchParams.set('thread_id', params.threadId)
     if (params?.blocked) searchParams.set('blocked', 'true')
     if (params?.held) searchParams.set('held', 'true')
+    if (params?.q) searchParams.set('q', params.q)
+    if (params?.from) searchParams.set('from', params.from)
+    if (params?.after) searchParams.set('after', params.after)
+    if (params?.before) searchParams.set('before', params.before)
     if (params?.new) searchParams.set('new', 'true')
     if (params?.trust?.length) searchParams.set('trust', params.trust.join(','))
     if (params?.automatic !== undefined) searchParams.set('automatic', String(params.automatic))
@@ -57,6 +65,15 @@ export class InboxMessagesResource {
 
   async create(inboxId: string, params: SendInboxMessageParams): Promise<InboxMessage> {
     return this.http.post<InboxMessage>(`${this.base}${path`/${inboxId}/messages`}`, encodeAttachments(params))
+  }
+
+  /**
+   * Passes a message on to someone else, with its files. It goes the way of any message, so with an agent's own key
+   * it can be held for approval: check the result with `isHeld`. Files that cannot be sent, such as programs, are
+   * left behind and named in `attachmentsLeftOut`.
+   */
+  async forward(inboxId: string, messageId: string, params: ForwardMessageParams): Promise<(InboxMessage | HeldMessage) & { attachmentsLeftOut?: string[] }> {
+    return this.http.post(`${this.base}${path`/${inboxId}/messages/${messageId}/forward`}`, params)
   }
 
   /**
@@ -89,6 +106,32 @@ export class InboxMessagesResource {
   /** Deletes the message for good. A conversation left without messages goes with it. Needs an admin key. */
   async delete(inboxId: string, messageId: string): Promise<{ id: string; deleted: boolean }> {
     return this.http.delete(`${this.base}${path`/${inboxId}/messages/${messageId}`}`)
+  }
+}
+
+/** Messages of a mailbox that wait for their time. Set one with `scheduledAt` when sending. */
+export class ScheduledMessagesResource {
+  constructor(
+    private readonly http: HttpClient,
+    private readonly base: '/v1/inboxes' | '/v1/agents' = '/v1/inboxes',
+  ) {}
+
+  async list(inboxId: string, params?: ListScheduledParams): Promise<PaginatedResponse<ScheduledMessage>> {
+    const searchParams = new URLSearchParams()
+    if (params?.cursor) searchParams.set('cursor', params.cursor)
+    if (params?.limit) searchParams.set('limit', String(params.limit))
+    if (params?.status) searchParams.set('status', params.status)
+    const query = searchParams.toString()
+    return this.http.get(`${this.base}${path`/${inboxId}/scheduled`}${query ? `?${query}` : ''}`)
+  }
+
+  async get(inboxId: string, scheduledId: string): Promise<ScheduledMessage> {
+    return this.http.get(`${this.base}${path`/${inboxId}/scheduled/${scheduledId}`}`)
+  }
+
+  /** Takes a message back before its time. One that has gone cannot be taken back. */
+  async cancel(inboxId: string, scheduledId: string): Promise<ScheduledMessage> {
+    return this.http.delete(`${this.base}${path`/${inboxId}/scheduled/${scheduledId}`}`)
   }
 }
 
@@ -128,10 +171,12 @@ export class InboxThreadsResource {
 export class InboxesResource {
   public readonly messages: InboxMessagesResource
   public readonly threads: InboxThreadsResource
+  public readonly scheduled: ScheduledMessagesResource
 
   constructor(private readonly http: HttpClient) {
     this.messages = new InboxMessagesResource(http)
     this.threads = new InboxThreadsResource(http)
+    this.scheduled = new ScheduledMessagesResource(http)
   }
 
   async create(params: CreateInboxParams): Promise<Inbox> {
