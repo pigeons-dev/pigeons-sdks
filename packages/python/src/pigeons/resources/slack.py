@@ -23,7 +23,7 @@ class SlackMessages:
         self._http = http
 
     def send(self, agent: str, params: SendSlackMessageParams) -> SlackMessage | HeldMessage:
-        """Writes to a channel or a person, or answers a message when "to" is its id.
+        """Writes Markdown to a channel or a person, or answers a message in its thread when "to" is its id.
 
         With the agent's own key, a message that people outside the workspace can read is held until a person
         approves it. The result then has `status` "held" and an `approvalId` for `approvals.wait`.

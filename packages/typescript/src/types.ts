@@ -1095,8 +1095,9 @@ export interface SlackMessage {
 }
 
 export interface SendSlackMessageParams {
-  /** A channel or person, by id or name, or the id of a message to answer */
+  /** A channel or person, by id or name, or the id of a message to answer, which stays in its thread */
   to: string
+  /** Markdown. What Slack cannot show as such is posted as plain text */
   text: string
   thread?: string
   /** Your own id for the message, which makes sending it again safe */
