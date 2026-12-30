@@ -93,7 +93,7 @@ class InboxMessages:
         Of several copies of an agent that wait for mail with list(..., {"new": True, "wait": 25}), only one
         succeeds: the others get a conflict with the code message_taken. Answering a message takes it as well.
         """
-        return self._http.post(self._base + route("/{}/messages/{}/take", inbox_id, message_id), json={})
+        return self._http.post_once(self._base + route("/{}/messages/{}/take", inbox_id, message_id), json={})
 
     def attachment(self, inbox_id: str, message_id: str, attachment_id: str) -> AttachmentFile:
         """A file of a message, by the id the message lists it under.

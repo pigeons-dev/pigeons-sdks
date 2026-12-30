@@ -124,3 +124,47 @@ describe('approvals, rules and the audit log', () => {
     expect(isHeld({ id: 'imsg_1' } as any)).toBe(false)
   })
 })
+
+describe('taking a message when the connection drops', () => {
+  const answer = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
+  /** What the server answers, one after the other. An Error stands for a connection that broke */
+  function server(...answers: Array<Response | Error>) {
+    const keys: string[] = []
+    vi.useFakeTimers()
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_input, init) => {
+      keys.push((init?.headers as Record<string, string>)['Idempotency-Key'])
+      const next = answers.shift()!
+      if (next instanceof Error) throw next
+      return next
+    })
+    return keys
+  }
+  const settled = async <T>(call: Promise<T>) => {
+    const end = call.then((value) => ({ value }), (error) => ({ error }))
+    await vi.runAllTimersAsync()
+    vi.useRealTimers()
+    return end
+  }
+
+  it.each([
+    ['an email', () => pigeons.agents.messages.take('me', 'imsg_1')],
+    ['a Slack message', () => pigeons.agents.slack.messages.take('me', 'smg_1')],
+  ])('asks again with the same key, for %s', async (_what, take) => {
+    const busy = answer(409, { error: { type: 'idempotency_error', code: 'request_in_progress', message: 'Wait' } })
+    const keys = server(new TypeError('fetch failed'), busy, answer(200, { id: 'x' }))
+    expect(await settled(take() as Promise<unknown>)).toEqual({ value: { id: 'x' } })
+    expect(keys).toHaveLength(3)
+    expect(keys[0]).toMatch(/^sdk-/)
+    expect(new Set(keys).size).toBe(1)
+  })
+
+  it('does not ask again when another copy has it, and gives up in the end', async () => {
+    let keys = server(answer(409, { error: { type: 'conflict', code: 'message_taken', message: 'Taken' } }))
+    expect(await settled(pigeons.agents.messages.take('me', 'imsg_1'))).toMatchObject({ error: { code: 'message_taken' } })
+    expect(keys).toHaveLength(1)
+    vi.restoreAllMocks()
+    keys = server(...Array.from({ length: 4 }, () => new TypeError('fetch failed')))
+    expect(await settled(pigeons.agents.messages.take('me', 'imsg_1'))).toMatchObject({ error: { message: 'fetch failed' } })
+    expect(keys).toHaveLength(4)
+  })
+})

@@ -725,7 +725,10 @@ export interface Webhook {
   /** Set while the secret before the last change still signs deliveries too */
   previousSecretExpiresAt?: string | null
   status: 'active' | 'disabled'
+  /** Failures since the last delivery that arrived */
   failureCount: number
+  /** When the first of them was, or null while deliveries arrive. After three days the webhook is disabled */
+  failingSince?: string | null
   lastTriggeredAt?: string
   createdAt: string
   updatedAt: string

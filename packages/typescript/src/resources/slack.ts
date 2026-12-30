@@ -37,7 +37,7 @@ export class SlackMessagesResource {
 
   /** Takes a new message, so that only one copy of the agent answers it. Throws when another one was first. */
   async take(agent: string, id: string): Promise<SlackMessage> {
-    return this.http.post(path`/v1/agents/${agent}/slack/messages/${id}/take`, {})
+    return this.http.postOnce(path`/v1/agents/${agent}/slack/messages/${id}/take`, {})
   }
 
   /** Shows in Slack that the agent is working on a message, or stops showing it. */

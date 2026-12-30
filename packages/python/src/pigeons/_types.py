@@ -774,7 +774,10 @@ class Webhook(TypedDict):
     # Set while the secret before the last change still signs deliveries too
     previousSecretExpiresAt: NotRequired[str | None]
     status: Literal["active", "disabled"]
+    # Failures since the last delivery that arrived
     failureCount: int
+    # When the first of them was, or None while deliveries arrive. After three days the webhook is disabled
+    failingSince: NotRequired[str | None]
     lastTriggeredAt: NotRequired[str]
     createdAt: str
     updatedAt: str

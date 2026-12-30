@@ -15,6 +15,7 @@ export function path(strings: TemplateStringsArray, ...values: Array<string | nu
   }, '')
 }
 
+const AGAIN_AFTER_MS = [500, 2000, 5000]
 const BYTES_AT_ONCE = 0x8000
 
 /** A file to send, as the API takes it: its bytes as base64. Text is taken to be base64 already. */
@@ -96,6 +97,23 @@ export class HttpClient {
 
   post<T>(path: string, body: unknown, headers?: Record<string, string>): Promise<T> {
     return this.request<T>('POST', path, body, headers)
+  }
+
+  /**
+   * For a request that succeeds only once, such as taking a message. When the connection drops before its answer
+   * arrives, it is sent again with the same key, and the server gives the same answer instead of "already taken".
+   */
+  async postOnce<T>(path: string, body: unknown): Promise<T> {
+    const headers = { 'Idempotency-Key': `sdk-${crypto.randomUUID()}` }
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.request<T>('POST', path, body, headers)
+      } catch (err) {
+        const refused = err instanceof PigeonsError && err.code !== 'request_in_progress'
+        if (refused || attempt >= AGAIN_AFTER_MS.length) throw err
+        await new Promise((resolve) => setTimeout(resolve, AGAIN_AFTER_MS[attempt]))
+      }
+    }
   }
 
   patch<T>(path: string, body: unknown): Promise<T> {

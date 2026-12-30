@@ -82,7 +82,7 @@ export class InboxMessagesResource {
    * Answering a message takes it as well.
    */
   async take(inboxId: string, messageId: string): Promise<InboxMessage> {
-    return this.http.post<InboxMessage>(`${this.base}${path`/${inboxId}/messages/${messageId}/take`}`, {})
+    return this.http.postOnce<InboxMessage>(`${this.base}${path`/${inboxId}/messages/${messageId}/take`}`, {})
   }
 
   /**

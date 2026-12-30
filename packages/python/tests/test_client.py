@@ -582,3 +582,36 @@ def test_a_file_that_is_not_there_fails_like_any_other_call(httpx_mock: HTTPXMoc
     httpx_mock.add_response(url=f"{BASE}/v1/agents/atlas/messages/imsg_1/attachments/9", status_code=404, json={"error": {"type": "not_found", "code": "not_found", "message": "Attachment '9' not found"}})
     with Pigeons(base_url=BASE, api_key="pgn_test") as p, pytest.raises(NotFoundError, match="Attachment '9' not found"):
         p.agents.messages.attachment("atlas", "imsg_1", "9")
+
+
+@pytest.mark.parametrize(
+    ("take", "path"),
+    [
+        (lambda p: p.agents.messages.take("me", "imsg_1"), "/v1/agents/me/messages/imsg_1/take"),
+        (lambda p: p.agents.slack.messages.take("me", "smg_1"), "/v1/agents/me/slack/messages/smg_1/take"),
+    ],
+)
+def test_a_take_whose_answer_was_lost_is_asked_again_with_the_same_key(httpx_mock: HTTPXMock, monkeypatch, take, path):
+    monkeypatch.setattr("time.sleep", lambda _: None)
+    httpx_mock.add_exception(httpx.ReadError("gone"), url=BASE + path)
+    httpx_mock.add_response(url=BASE + path, status_code=409, json={"error": {"type": "idempotency_error", "code": "request_in_progress", "message": "Wait"}})
+    httpx_mock.add_response(url=BASE + path, json={"id": "x"})
+    with Pigeons(base_url=BASE, api_key="pgn_test") as p:
+        assert take(p) == {"id": "x"}
+    keys = [request.headers["Idempotency-Key"] for request in httpx_mock.get_requests()]
+    assert len(keys) == 3 and len(set(keys)) == 1 and keys[0].startswith("sdk-")
+
+
+def test_a_take_is_not_asked_again_when_another_copy_has_the_message(httpx_mock: HTTPXMock):
+    httpx_mock.add_response(status_code=409, json={"error": {"type": "conflict", "code": "message_taken", "message": "Taken"}})
+    with Pigeons(base_url=BASE, api_key="pgn_test") as p, pytest.raises(PigeonsError, match="Taken"):
+        p.agents.messages.take("me", "imsg_1")
+    assert len(httpx_mock.get_requests()) == 1
+
+
+def test_a_take_gives_up_when_the_server_stays_away(httpx_mock: HTTPXMock, monkeypatch):
+    monkeypatch.setattr("time.sleep", lambda _: None)
+    for _ in range(4):
+        httpx_mock.add_exception(httpx.ConnectError("refused"))
+    with Pigeons(base_url=BASE, api_key="pgn_test") as p, pytest.raises(httpx.ConnectError):
+        p.agents.messages.take("me", "imsg_1")

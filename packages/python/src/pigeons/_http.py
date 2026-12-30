@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import base64
 import re
+import time
+import uuid
 from typing import Any, NoReturn
 from urllib.parse import quote, unquote
 
@@ -9,6 +11,9 @@ import httpx
 
 from ._errors import PigeonsError, ValidationError, AuthError, NotFoundError, RateLimitError
 from ._types import AttachmentFile
+
+# Seconds until a request that got no answer is sent again
+AGAIN_AFTER = (0.5, 2.0, 5.0)
 
 
 def with_files(params: Any) -> dict[str, Any]:
@@ -100,6 +105,24 @@ class HttpClient:
 
     def post(self, path: str, json: Any = None, headers: dict[str, str] | None = None) -> Any:
         return self.request("POST", path, json=json, headers=headers)
+
+    def post_once(self, path: str, json: Any = None) -> Any:
+        """For a request that succeeds only once, such as taking a message.
+
+        When the connection drops before its answer arrives, it is sent again with the same key, and the server gives
+        the same answer instead of "already taken".
+        """
+        headers = {"Idempotency-Key": f"sdk-{uuid.uuid4()}"}
+        for pause in (*AGAIN_AFTER, None):
+            try:
+                return self.request("POST", path, json=json, headers=headers)
+            except httpx.TransportError:
+                if pause is None:
+                    raise
+            except PigeonsError as err:
+                if pause is None or err.code != "request_in_progress":
+                    raise
+            time.sleep(pause)
 
     def patch(self, path: str, json: Any) -> Any:
         return self.request("PATCH", path, json=json)

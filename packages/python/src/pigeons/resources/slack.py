@@ -40,7 +40,7 @@ class SlackMessages:
 
     def take(self, agent: str, id: str) -> SlackMessage:
         """Takes a new message, so that only one copy of the agent answers it. Raises when another one was first."""
-        return self._http.post(route("/v1/agents/{}/slack/messages/{}/take", agent, id), json={})
+        return self._http.post_once(route("/v1/agents/{}/slack/messages/{}/take", agent, id), json={})
 
     def working(self, agent: str, id: str, working: bool = True) -> dict:
         """Shows in Slack that the agent is working on a message, or stops showing it."""
