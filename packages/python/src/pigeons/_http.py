@@ -14,6 +14,10 @@ from ._types import AttachmentFile
 def with_files(params: Any) -> dict[str, Any]:
     """A request as the API takes it: the bytes of each file as base64. Text is taken to be base64 already."""
     body = dict(params)
+    if "from_" in body:
+        # Sent as it is, the server would not know the word, and use the default sender without a sign
+        sender = body.pop("from_")
+        body.setdefault("from", sender)
     if body.get("attachments"):
         body["attachments"] = [
             {**file, "content": base64.b64encode(file["content"]).decode()} if isinstance(file["content"], (bytes, bytearray)) else dict(file)

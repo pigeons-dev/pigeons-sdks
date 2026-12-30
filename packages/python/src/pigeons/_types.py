@@ -18,9 +18,12 @@ class PaginatedResponse(TypedDict, Generic[T]):
 # --- Emails ---
 
 
-class Email(TypedDict):
+# "from" is a word of Python and cannot be the name of a field in a class, so it comes from here
+_From = TypedDict("_From", {"from": NotRequired[str]})
+
+
+class Email(_From):
     id: str
-    from_: NotRequired[str]
     to: list[str]
     cc: NotRequired[list[str]]
     bcc: NotRequired[list[str]]
@@ -40,8 +43,9 @@ class Email(TypedDict):
     updatedAt: str
 
 
-class SendEmailParams(TypedDict):
+class SendEmailParams(_From):
     to: str | list[str]
+    # The same as "from", for dict(from_=...). "from" is what counts when both are given
     from_: NotRequired[str]
     cc: NotRequired[list[str]]
     bcc: NotRequired[list[str]]
@@ -515,11 +519,10 @@ class MessageAuthentication(TypedDict):
     virus: NotRequired[str]
 
 
-class InboxMessage(TypedDict):
+class InboxMessage(_From):
     id: str
     inboxId: str
     direction: Literal["inbound", "outbound"]
-    from_: NotRequired[str]
     to: list[str]
     subject: str
     html: NotRequired[str]
@@ -707,7 +710,8 @@ class ListScheduledParams(TypedDict):
     status: NotRequired[str]
 
 
-class ListInboxMessagesParams(TypedDict):
+class ListInboxMessagesParams(_From):
+    # "from" finds only mail whose sender holds this text, an address or a part of one such as a domain
     cursor: NotRequired[str]
     limit: NotRequired[int]
     direction: NotRequired[str]
@@ -720,8 +724,6 @@ class ListInboxMessagesParams(TypedDict):
     # Words to look for in subject, text, addresses and file names. All of them have to be there.
     # Words in "quotes" have to stand together, and invoic* also finds invoice
     q: NotRequired[str]
-    # "from" is taken as well, though it cannot be named here because it is a word of Python: only mail whose
-    # sender holds this text, an address or a part of one such as a domain. Pass it as {"from": "partner.example"}
     # Only mail after, or before, this day or moment: "2027-01-05" or "2027-01-05T09:30:00Z"
     after: NotRequired[str]
     before: NotRequired[str]
