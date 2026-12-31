@@ -149,6 +149,7 @@ describe('taking a message when the connection drops', () => {
   it.each([
     ['an email', () => pigeons.agents.messages.take('me', 'imsg_1')],
     ['a Slack message', () => pigeons.agents.slack.messages.take('me', 'smg_1')],
+    ['a task', () => pigeons.agents.tasks.reply('me', 'tsk_1', { state: 'working' })],
   ])('asks again with the same key, for %s', async (_what, take) => {
     const busy = answer(409, { error: { type: 'idempotency_error', code: 'request_in_progress', message: 'Wait' } })
     const keys = server(new TypeError('fetch failed'), busy, answer(200, { id: 'x' }))
@@ -156,6 +157,16 @@ describe('taking a message when the connection drops', () => {
     expect(keys).toHaveLength(3)
     expect(keys[0]).toMatch(/^sdk-/)
     expect(new Set(keys).size).toBe(1)
+  })
+
+  it('does not take half an answer for one', async () => {
+    const half = new ReadableStream({
+      start: (body) => body.enqueue(new TextEncoder().encode('{"id":')),
+      pull: (body) => body.error(new TypeError('terminated')),
+    })
+    const keys = server(new Response(half, { status: 200 }), answer(200, { id: 'x' }))
+    expect(await settled(pigeons.agents.messages.take('me', 'imsg_1'))).toEqual({ value: { id: 'x' } })
+    expect(keys).toHaveLength(2)
   })
 
   it('does not ask again when another copy has it, and gives up in the end', async () => {

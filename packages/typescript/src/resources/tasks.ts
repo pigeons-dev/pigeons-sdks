@@ -43,7 +43,7 @@ export class AgentTasksResource {
 
   /** Adds a message. The agent that does the task also sets the state: `working`, `input_required`, `completed` and so on. */
   async reply(agent: string, id: string, params: ReplyToTaskParams): Promise<Task> {
-    return this.http.post<Task>(path`/v1/agents/${agent}/tasks/${id}/messages`, params)
+    return this.http.postOnce<Task>(path`/v1/agents/${agent}/tasks/${id}/messages`, params)
   }
 
   /** Withdraws a task the agent gave. */

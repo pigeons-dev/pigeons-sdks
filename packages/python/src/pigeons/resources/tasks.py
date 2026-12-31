@@ -41,7 +41,7 @@ class AgentTasks:
 
     def reply(self, agent: str, id: str, params: ReplyToTaskParams) -> Task:
         """Adds a message. The agent that does the task also sets the state."""
-        return self._http.post(route("/v1/agents/{}/tasks/{}/messages", agent, id), json=dict(params))
+        return self._http.post_once(route("/v1/agents/{}/tasks/{}/messages", agent, id), json=dict(params))
 
     def cancel(self, agent: str, id: str) -> Task:
         """Withdraws a task the agent gave."""

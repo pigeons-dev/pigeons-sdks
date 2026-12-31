@@ -50,7 +50,11 @@ export class HttpClient {
       body: body ? JSON.stringify(body) : undefined,
     })
 
-    const data = await res.json().catch(() => null)
+    const data = await res.json().catch((err: unknown) => {
+      // An answer without content is no answer to read. One that was cut off is not the answer, and is not passed off as one
+      if (res.ok && !(err instanceof SyntaxError)) throw err
+      return null
+    })
     if (!res.ok) this.fail(res.status, data)
     return data as T
   }

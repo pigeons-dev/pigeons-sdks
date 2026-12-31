@@ -589,6 +589,7 @@ def test_a_file_that_is_not_there_fails_like_any_other_call(httpx_mock: HTTPXMoc
     [
         (lambda p: p.agents.messages.take("me", "imsg_1"), "/v1/agents/me/messages/imsg_1/take"),
         (lambda p: p.agents.slack.messages.take("me", "smg_1"), "/v1/agents/me/slack/messages/smg_1/take"),
+        (lambda p: p.agents.tasks.reply("me", "tsk_1", {"state": "working"}), "/v1/agents/me/tasks/tsk_1/messages"),
     ],
 )
 def test_a_take_whose_answer_was_lost_is_asked_again_with_the_same_key(httpx_mock: HTTPXMock, monkeypatch, take, path):
