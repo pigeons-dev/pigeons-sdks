@@ -1,4 +1,5 @@
 import type { HttpClient } from '../http.js'
+import { path } from '../http.js'
 import type {
   Contact,
   CreateContactParams,
@@ -16,7 +17,7 @@ export class ContactsResource {
   }
 
   async get(idOrEmail: string): Promise<Contact> {
-    return this.http.get<Contact>(`/v1/contacts/${encodeURIComponent(idOrEmail)}`)
+    return this.http.get<Contact>(path`/v1/contacts/${idOrEmail}`)
   }
 
   async list(params?: ListContactsParams): Promise<PaginatedResponse<Contact>> {
@@ -31,11 +32,11 @@ export class ContactsResource {
   }
 
   async update(idOrEmail: string, params: UpdateContactParams): Promise<Contact> {
-    return this.http.patch<Contact>(`/v1/contacts/${encodeURIComponent(idOrEmail)}`, params)
+    return this.http.patch<Contact>(path`/v1/contacts/${idOrEmail}`, params)
   }
 
   async delete(idOrEmail: string): Promise<{ id: string; deleted: boolean }> {
-    return this.http.delete<{ id: string; deleted: boolean }>(`/v1/contacts/${encodeURIComponent(idOrEmail)}`)
+    return this.http.delete<{ id: string; deleted: boolean }>(path`/v1/contacts/${idOrEmail}`)
   }
 
   async batch(contacts: CreateContactParams[]): Promise<BatchCreateContactsResult> {
@@ -43,10 +44,10 @@ export class ContactsResource {
   }
 
   async unsubscribe(idOrEmail: string): Promise<Contact> {
-    return this.http.post<Contact>(`/v1/contacts/${encodeURIComponent(idOrEmail)}/unsubscribe`, {})
+    return this.http.post<Contact>(path`/v1/contacts/${idOrEmail}/unsubscribe`, {})
   }
 
   async resubscribe(idOrEmail: string): Promise<Contact> {
-    return this.http.post<Contact>(`/v1/contacts/${encodeURIComponent(idOrEmail)}/resubscribe`, {})
+    return this.http.post<Contact>(path`/v1/contacts/${idOrEmail}/resubscribe`, {})
   }
 }

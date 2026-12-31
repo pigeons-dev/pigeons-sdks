@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .._http import HttpClient
+from .._http import HttpClient, route
 from .._types import Domain, AddDomainParams, DomainStats
 
 
@@ -15,10 +15,10 @@ class Domains:
         return self._http.get("/v1/domains")
 
     def verify(self, id: str) -> Domain:
-        return self._http.get(f"/v1/domains/{id}/verify")
+        return self._http.get(route("/v1/domains/{}/verify", id))
 
     def stats(self, id: str) -> DomainStats:
-        return self._http.get(f"/v1/domains/{id}/stats")
+        return self._http.get(route("/v1/domains/{}/stats", id))
 
     def delete(self, id: str) -> dict:
-        return self._http.delete(f"/v1/domains/{id}")
+        return self._http.delete(route("/v1/domains/{}", id))

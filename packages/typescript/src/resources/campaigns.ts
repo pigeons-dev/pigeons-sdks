@@ -1,4 +1,5 @@
 import type { HttpClient } from '../http.js'
+import { path } from '../http.js'
 import type {
   Campaign,
   CreateCampaignParams,
@@ -15,7 +16,7 @@ export class CampaignsResource {
   }
 
   async get(id: string): Promise<Campaign> {
-    return this.http.get<Campaign>(`/v1/campaigns/${id}`)
+    return this.http.get<Campaign>(path`/v1/campaigns/${id}`)
   }
 
   async list(params?: ListCampaignsParams): Promise<PaginatedResponse<Campaign>> {
@@ -30,22 +31,22 @@ export class CampaignsResource {
   }
 
   async update(id: string, params: UpdateCampaignParams): Promise<Campaign> {
-    return this.http.patch<Campaign>(`/v1/campaigns/${id}`, params)
+    return this.http.patch<Campaign>(path`/v1/campaigns/${id}`, params)
   }
 
   async send(id: string, opts?: { scheduledAt?: string }): Promise<Campaign> {
-    return this.http.post<Campaign>(`/v1/campaigns/${id}/send`, opts ?? {})
+    return this.http.post<Campaign>(path`/v1/campaigns/${id}/send`, opts ?? {})
   }
 
   async cancel(id: string): Promise<Campaign> {
-    return this.http.post<Campaign>(`/v1/campaigns/${id}/cancel`, {})
+    return this.http.post<Campaign>(path`/v1/campaigns/${id}/cancel`, {})
   }
 
   async pause(id: string): Promise<Campaign> {
-    return this.http.post<Campaign>(`/v1/campaigns/${id}/pause`, {})
+    return this.http.post<Campaign>(path`/v1/campaigns/${id}/pause`, {})
   }
 
   async resume(id: string): Promise<Campaign> {
-    return this.http.post<Campaign>(`/v1/campaigns/${id}/resume`, {})
+    return this.http.post<Campaign>(path`/v1/campaigns/${id}/resume`, {})
   }
 }

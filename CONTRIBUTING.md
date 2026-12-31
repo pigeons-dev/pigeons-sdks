@@ -53,6 +53,10 @@ pip install -e ".[dev]"
 pytest
 ```
 
+## The routes of the server
+
+`contract/api-routes.json` lists every route the server has. It is written by the server's own tests, so copy it from there (`packages/core/src/__tests__/api-routes.json`) when a route was added. The tests of both SDKs check that each method asks for a route in the list, that every method is checked, and that no route is missing from the SDKs. A route that is left out on purpose goes into `contract/not-in-the-sdks.json`, with the reason.
+
 ## Making Changes
 
 1. Fork the repo and create a branch from `main`.

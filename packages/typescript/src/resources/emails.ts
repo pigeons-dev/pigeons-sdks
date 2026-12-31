@@ -1,5 +1,7 @@
 import type { HttpClient } from '../http.js'
+import { encodeAttachments, path } from '../http.js'
 import type {
+  AttachmentFile,
   Email,
   SendEmailParams,
   ListEmailsParams,
@@ -14,11 +16,16 @@ export class EmailsResource {
     if (options?.idempotencyKey) {
       headers['Idempotency-Key'] = options.idempotencyKey
     }
-    return this.http.post<Email>('/v1/emails', params, headers)
+    return this.http.post<Email>('/v1/emails', encodeAttachments(params), headers)
+  }
+
+  /** A file that was sent with an email, by the `id` the email lists it under. */
+  async attachment(id: string, attachmentId: string): Promise<AttachmentFile> {
+    return this.http.getFile(path`/v1/emails/${id}/attachments/${attachmentId}`)
   }
 
   async get(id: string): Promise<Email> {
-    return this.http.get<Email>(`/v1/emails/${id}`)
+    return this.http.get<Email>(path`/v1/emails/${id}`)
   }
 
   async list(params?: ListEmailsParams): Promise<PaginatedResponse<Email>> {
@@ -33,10 +40,10 @@ export class EmailsResource {
   }
 
   async cancel(id: string): Promise<Email> {
-    return this.http.post<Email>(`/v1/emails/${id}/cancel`, {})
+    return this.http.post<Email>(path`/v1/emails/${id}/cancel`, {})
   }
 
   async batch(emails: SendEmailParams[]): Promise<Email[]> {
-    return this.http.post<Email[]>('/v1/emails/batch', emails)
+    return this.http.post<Email[]>('/v1/emails/batch', emails.map(encodeAttachments))
   }
 }

@@ -1,11 +1,18 @@
 export { Pigeons } from './pigeons.js'
 export type { PigeonsConfig } from './pigeons.js'
+export { ApprovalsResource, RulesResource, AgentRulesResource, AuditResource, isHeld, isScheduled } from './resources/approvals.js'
+export { AgentsResource, AgentMessagesResource } from './resources/agents.js'
+export { AgentTasksResource } from './resources/tasks.js'
+export { AgentA2aResource } from './resources/a2a.js'
+export { AgentSlackResource, SlackMessagesResource } from './resources/slack.js'
+export { OrganizationResource, OrganizationsResource } from './resources/organizations.js'
 export { EmailsResource } from './resources/emails.js'
+export { SuppressionsResource } from './resources/suppressions.js'
 export { DomainsResource } from './resources/domains.js'
 export { ApiKeysResource } from './resources/api-keys.js'
 export { TemplatesResource } from './resources/templates.js'
 export { ContactsResource } from './resources/contacts.js'
-export { InboxesResource, InboxMessagesResource, InboxThreadsResource } from './resources/inboxes.js'
+export { InboxesResource, InboxMessagesResource, InboxThreadsResource, ScheduledMessagesResource } from './resources/inboxes.js'
 export { WebhooksResource } from './resources/webhooks.js'
 export { CampaignsResource } from './resources/campaigns.js'
 export { SequencesResource } from './resources/sequences.js'
@@ -20,7 +27,62 @@ export type {
   AddDomainParams,
   DomainRecord,
   ApiKey,
+  ApiKeySelf,
   CreateApiKeyParams,
+  Agent,
+  CreateAgentParams,
+  DirectoryEntry,
+  A2aSettings,
+  OutsideAgent,
+  InvitedAgent,
+  AddOutsideAgentParams,
+  SlackConnection,
+  SlackTokens,
+  SlackNews,
+  SlackMessage,
+  ConnectSlackParams,
+  UpdateSlackParams,
+  SendSlackMessageParams,
+  ListSlackMessagesParams,
+  Task,
+  TaskSummary,
+  TaskMessage,
+  TaskState,
+  CreateTaskParams,
+  ReplyToTaskParams,
+  ListTasksParams,
+  UpdateAgentParams,
+  ListAgentsParams,
+  AgentPolicy,
+  AgentLimits,
+  Approval,
+  ApproveParams,
+  RejectParams,
+  ListApprovalsParams,
+  HeldMessage,
+  ContactRule,
+  CreateContactRuleParams,
+  AuditEntry,
+  ListAuditParams,
+  WebhookDelivery,
+  Organization,
+  CreateOrganizationParams,
+  UpdateOrganizationParams,
+  UpdateOrganizationSettingsParams,
+  ListOrganizationsParams,
+  SendingStatus,
+  Suppression,
+  AddSuppressionParams,
+  ListSuppressionsParams,
+  ErasedPerson,
+  Attachment,
+  AttachmentInput,
+  AttachmentFile,
+  ForwardMessageParams,
+  ScheduledResult,
+  ScheduledMessage,
+  ListScheduledParams,
+  OrganizationExport,
   Template,
   CreateTemplateParams,
   UpdateTemplateParams,
@@ -47,6 +109,7 @@ export type {
   ListWebhooksParams,
   PaginatedResponse,
   Campaign,
+  AudienceFilter,
   CreateCampaignParams,
   UpdateCampaignParams,
   ListCampaignsParams,
@@ -66,3 +129,5 @@ export type {
   GlobalStats,
 } from './types.js'
 export { PigeonsError, ValidationError, AuthError, NotFoundError, RateLimitError } from './errors.js'
+export { verifyWebhook, WebhookVerificationError } from './webhook-verification.js'
+export type { WebhookEvent, WebhookHeaders, VerifyWebhookOptions } from './webhook-verification.js'

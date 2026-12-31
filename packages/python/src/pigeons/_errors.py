@@ -25,5 +25,5 @@ class NotFoundError(PigeonsError):
 
 
 class RateLimitError(PigeonsError):
-    def __init__(self, message: str = "Rate limit exceeded") -> None:
-        super().__init__("rate_limit_error", message, "rate_limited", 429)
+    def __init__(self, message: str = "Rate limit exceeded", code: str = "rate_limited") -> None:
+        super().__init__("rate_limit_error", message, code, 429)

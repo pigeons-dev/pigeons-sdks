@@ -4,7 +4,7 @@
 
 If you discover a security vulnerability in the Pigeons SDKs, please report it responsibly.
 
-**Email:** nihal.codes@gmail.com
+Report it privately on GitHub: open the [**Security** tab of this repository](https://github.com/pigeons-dev/pigeons-sdks/security/advisories/new) and choose **Report a vulnerability**. Only the maintainers see the report.
 
 **Do not** open a public GitHub issue for security vulnerabilities.
 

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from urllib.parse import urlencode
 
-from .._http import HttpClient
+from .._http import HttpClient, route
 from .._types import Campaign, CreateCampaignParams, UpdateCampaignParams, ListCampaignsParams, PaginatedResponse
 
 
@@ -14,7 +14,7 @@ class Campaigns:
         return self._http.post("/v1/campaigns", json=dict(params))
 
     def get(self, id: str) -> Campaign:
-        return self._http.get(f"/v1/campaigns/{id}")
+        return self._http.get(route("/v1/campaigns/{}", id))
 
     def list(self, params: ListCampaignsParams | None = None) -> PaginatedResponse[Campaign]:
         qs: dict[str, str] = {}
@@ -29,17 +29,17 @@ class Campaigns:
         return self._http.get(path)
 
     def update(self, id: str, params: UpdateCampaignParams) -> Campaign:
-        return self._http.patch(f"/v1/campaigns/{id}", json=dict(params))
+        return self._http.patch(route("/v1/campaigns/{}", id), json=dict(params))
 
     def send(self, id: str, *, scheduled_at: str | None = None) -> Campaign:
         body = {"scheduledAt": scheduled_at} if scheduled_at else {}
-        return self._http.post(f"/v1/campaigns/{id}/send", json=body)
+        return self._http.post(route("/v1/campaigns/{}/send", id), json=body)
 
     def cancel(self, id: str) -> Campaign:
-        return self._http.post(f"/v1/campaigns/{id}/cancel", json={})
+        return self._http.post(route("/v1/campaigns/{}/cancel", id), json={})
 
     def pause(self, id: str) -> Campaign:
-        return self._http.post(f"/v1/campaigns/{id}/pause", json={})
+        return self._http.post(route("/v1/campaigns/{}/pause", id), json={})
 
     def resume(self, id: str) -> Campaign:
-        return self._http.post(f"/v1/campaigns/{id}/resume", json={})
+        return self._http.post(route("/v1/campaigns/{}/resume", id), json={})
